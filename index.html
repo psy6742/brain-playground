@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="두뇌 팡팡 놀이터">
+<meta name="theme-color" content="#eaf2ff">
+<meta name="description" content="두뇌 팡팡 놀이터 — 100% 오프라인 12종 두뇌·미니 게임">
+<title>두뇌 팡팡 놀이터</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/Jua-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/TmoneyRoundWindExtraBold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home">
+<div id="app"></div>
+<template id="homeTpl">
+  <div class="app">
+    <header class="home-top">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <rect x="4" y="4" width="15" height="15" rx="4.5" fill="#ffe066"/>
+            <rect x="21" y="4" width="15" height="15" rx="4.5" fill="#ff8fa3"/>
+            <rect x="4" y="21" width="15" height="15" rx="4.5" fill="#7be7ff"/>
+            <rect x="21" y="21" width="15" height="15" rx="4.5" fill="#9be36b"/>
+            <circle cx="11.5" cy="11.5" r="2.6" fill="#fff"/>
+            <path d="M22.5 11.5 l1.5 -3.4 1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5z" fill="#fff" transform="translate(0 -1)"/>
+            <path d="M5 28.5 h13 M11.5 22 v13" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+            <circle cx="28.5" cy="28.5" r="4.6" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-txt">
+          <h1>두뇌 팡팡 놀이터 <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span></h1>
+          <p>인터넷 없이도 언제든 켜지는 12가지 두뇌 놀이</p>
+        </div>
+      </div>
+      <div class="home-chips">
+        <span class="chip chip-play">⏱️ 오늘 놀이 <b data-bp-today>0분</b></span>
+        <span class="chip chip-blue">💾 기록은 이 기기에만 저장</span>
+        <span class="chip chip-off" id="offChip"><span class="live-dot"></span><span id="offTxt">오프라인 준비 중…</span></span>
+      </div>
+    </header>
+
+    <main class="games">
+<a class="gcard g-maze" href="#/maze" data-game="maze"><div class="g-head"><span class="g-emj">🚀</span><h2>미로찾기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <defs>
+            <radialGradient id="mz-p" cx="34%" cy="28%" r="82%">
+              <stop offset="0" stop-color="#ffe09a"/><stop offset=".5" stop-color="#ff9463"/><stop offset="1" stop-color="#d94f8e"/>
+            </radialGradient>
+            <linearGradient id="mz-r" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3d3ff"/>
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="18" r="1.9" fill="#fff" opacity=".85"/>
+          <circle cx="72" cy="10" r="1.4" fill="#ffe066"/>
+          <circle cx="158" cy="118" r="1.8" fill="#fff" opacity=".7"/>
+          <circle cx="118" cy="14" r="1.3" fill="#fff" opacity=".8"/>
+          <circle cx="46" cy="120" r="1.5" fill="#8be9ff" opacity=".8"/>
+          <path d="M20 40 l2.4 5.4 5.4 2.4 -5.4 2.4 -2.4 5.4 -2.4 -5.4 -5.4 -2.4 5.4 -2.4z" fill="#ffe066"/>
+          <path d="M66 96 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8z" fill="#8be9ff" opacity=".9"/>
+          <!-- space station -->
+          <g transform="translate(84 24) rotate(-14) scale(.92)">
+            <rect x="-24" y="-5" width="15" height="10" rx="2" fill="#4f8cff" stroke="#9fc0ff" stroke-width="1.4"/>
+            <rect x="-9" y="-6.5" width="18" height="13" rx="4" fill="#eef2ff"/>
+            <rect x="9" y="-5" width="15" height="10" rx="2" fill="#4f8cff" stroke="#9fc0ff" stroke-width="1.4"/>
+            <circle cx="0" cy="0" r="2.4" fill="#ffd166"/>
+            <line x1="0" y1="-6.5" x2="0" y2="-13" stroke="#cbd6f2" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="0" cy="-14" r="2" fill="#8be9ff"/>
+          </g>
+          <!-- planet -->
+          <g transform="rotate(-18 128 46)">
+            <ellipse cx="128" cy="46" rx="37" ry="10" fill="none" stroke="#ffd166" stroke-width="4.6"/>
+            <circle cx="128" cy="46" r="24" fill="url(#mz-p)"/>
+            <path d="M91 46 a37 10 0 0 0 74 0" fill="none" stroke="#ffd166" stroke-width="4.6"/>
+            <circle cx="119" cy="38" r="4.4" fill="#ffbc9f" opacity=".72"/>
+            <circle cx="137" cy="53" r="2.8" fill="#ffbc9f" opacity=".6"/>
+            <circle cx="136" cy="36" r="2.1" fill="#ffe6c9" opacity=".65"/>
+          </g>
+          <!-- rocket -->
+          <g transform="translate(70 84) rotate(-38)">
+            <path d="M0 -35 C14 -21 16 3 12 19 L-12 19 C-16 3 -14 -21 0 -35Z" fill="url(#mz-r)"/>
+            <path d="M0 -35 C7 -28 11 -17 12.5 -6 L-12.5 -6 C-11 -17 -7 -28 0 -35Z" fill="#ff5c6c"/>
+            <circle cx="0" cy="2" r="7" fill="#5ac8ff" stroke="#2b6cb0" stroke-width="2.6"/>
+            <circle cx="-2.4" cy="-.4" r="2" fill="#d9f4ff"/>
+            <path d="M-12 8 L-24 25 L-12 20Z" fill="#ff5c6c"/>
+            <path d="M12 8 L24 25 L12 20Z" fill="#ff5c6c"/>
+            <path d="M-7 20 Q0 43 7 20 Q0 29 -7 20Z" fill="#ffb347"/>
+            <path d="M-3.4 20 Q0 34 3.4 20Z" fill="#fff2a8"/>
+          </g>
+          <!-- crescent moon -->
+          <path d="M20 106 a10 10 0 1 0 10 14 a8 8 0 1 1 -10 -14z" fill="#cdd7ff" opacity=".9"/>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="maze:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="maze:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="maze:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-sudoku" href="#/sudoku" data-game="sudoku"><div class="g-head"><span class="g-emj">🧱</span><h2>스도쿠</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <g transform="translate(-8 0)">
+          <ellipse cx="96" cy="120" rx="66" ry="8" fill="#3a78c9" opacity=".2"/>
+          <!-- baseplate dots -->
+          <g fill="#2f6cc0" opacity=".28">
+            <circle cx="166" cy="18" r="3"/><circle cx="166" cy="34" r="3"/>
+            <circle cx="152" cy="18" r="3"/><circle cx="152" cy="34" r="3"/>
+          </g>
+          <!-- brick: red 1 -->
+          <g transform="translate(34 24) rotate(-5 34 16)">
+            <circle cx="16" cy="0" r="7" fill="#ff8a80"/><circle cx="38" cy="0" r="7" fill="#ff8a80"/><circle cx="54" cy="0" r="7" fill="#ff8a80"/>
+            <rect x="0" y="0" width="68" height="31" rx="7" fill="#e53935"/>
+            <rect x="0" y="0" width="68" height="10" rx="7" fill="#fff" opacity=".22"/>
+            <rect x="6" y="25" width="56" height="4" rx="2" fill="#000" opacity=".16"/>
+            <text x="34" y="23" text-anchor="middle" font-family="Jua" font-size="20" fill="#fff">1</text>
+          </g>
+          <!-- brick: yellow 2 -->
+          <g transform="translate(110 22) rotate(5 34 16)">
+            <circle cx="16" cy="0" r="7" fill="#ffe57a"/><circle cx="38" cy="0" r="7" fill="#ffe57a"/><circle cx="54" cy="0" r="7" fill="#ffe57a"/>
+            <rect x="0" y="0" width="68" height="31" rx="7" fill="#f6b800"/>
+            <rect x="0" y="0" width="68" height="10" rx="7" fill="#fff" opacity=".28"/>
+            <rect x="6" y="25" width="56" height="4" rx="2" fill="#000" opacity=".16"/>
+            <text x="34" y="23" text-anchor="middle" font-family="Jua" font-size="20" fill="#fff">2</text>
+          </g>
+          <!-- brick: blue 3 -->
+          <g transform="translate(18 64) rotate(4 34 16)">
+            <circle cx="16" cy="0" r="7" fill="#8fc0ff"/><circle cx="38" cy="0" r="7" fill="#8fc0ff"/><circle cx="54" cy="0" r="7" fill="#8fc0ff"/>
+            <rect x="0" y="0" width="68" height="31" rx="7" fill="#2f7de1"/>
+            <rect x="0" y="0" width="68" height="10" rx="7" fill="#fff" opacity=".22"/>
+            <rect x="6" y="25" width="56" height="4" rx="2" fill="#000" opacity=".16"/>
+            <text x="34" y="23" text-anchor="middle" font-family="Jua" font-size="20" fill="#fff">3</text>
+          </g>
+          <!-- brick: green 4 -->
+          <g transform="translate(94 66) rotate(-4 34 16)">
+            <circle cx="16" cy="0" r="7" fill="#94e6a8"/><circle cx="38" cy="0" r="7" fill="#94e6a8"/><circle cx="54" cy="0" r="7" fill="#94e6a8"/>
+            <rect x="0" y="0" width="68" height="31" rx="7" fill="#2fa85a"/>
+            <rect x="0" y="0" width="68" height="10" rx="7" fill="#fff" opacity=".22"/>
+            <rect x="6" y="25" width="56" height="4" rx="2" fill="#000" opacity=".16"/>
+            <text x="34" y="23" text-anchor="middle" font-family="Jua" font-size="20" fill="#fff">4</text>
+          </g>
+          <path d="M26 18 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z" fill="#ffd84d"/>
+          </g>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="sudoku:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="sudoku:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="sudoku:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-memory" href="#/memory" data-game="memory"><div class="g-head"><span class="g-emj">🐳</span><h2>짝 맞추기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <!-- whale -->
+          <g>
+            <path d="M26 74 C27 50 60 38 89 47 C107 52 116 66 112 81 C108 97 84 103 60 99 C38 96 25 88 26 74Z" fill="#1f6fc9"/>
+            <path d="M31 82 C42 95 74 100 102 91 C96 103 64 109 45 102 C36 98 32 91 31 82Z" fill="#c7e8ff"/>
+            <path d="M109 63 C121 50 134 44 146 42 C139 54 138 63 144 73 C131 76 118 73 109 75Z" fill="#1f6fc9"/>
+            <circle cx="49" cy="68" r="4.2" fill="#0e2a55"/><circle cx="47.8" cy="66.4" r="1.5" fill="#fff"/>
+            <path d="M40 78 Q49 84 58 79" stroke="#0e2a55" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <circle cx="61" cy="74" r="4.2" fill="#ff9db5" opacity=".65"/>
+            <path d="M58 38 q-7 -10 -14 -7 M58 38 q0 -14 0 -17 M58 38 q7 -10 14 -7" stroke="#a6f2ff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- bubbles -->
+          <circle cx="118" cy="28" r="5.4" fill="none" stroke="#bdf3ff" stroke-width="2"/>
+          <circle cx="131" cy="15" r="3" fill="none" stroke="#bdf3ff" stroke-width="1.8"/>
+          <circle cx="105" cy="17" r="2.4" fill="none" stroke="#bdf3ff" stroke-width="1.6"/>
+          <!-- submarine -->
+          <g transform="translate(133 92) rotate(-6)">
+            <ellipse cx="0" cy="0" rx="20" ry="10" fill="#ffd166"/>
+            <rect x="-5" y="-16" width="9" height="8" rx="2.5" fill="#ffd166"/>
+            <rect x="-1" y="-20" width="1.8" height="5" fill="#ffb347"/>
+            <circle cx="-7" cy="0" r="3.6" fill="#7be7ff" stroke="#fff" stroke-width="1.6"/>
+            <circle cx="2" cy="0" r="3.6" fill="#7be7ff" stroke="#fff" stroke-width="1.6"/>
+            <path d="M-20 0 l-6 -5 v10z" fill="#ffb347"/>
+            <circle cx="16" cy="0" r="2.4" fill="#fff7c2"/>
+          </g>
+          <!-- octopus -->
+          <g transform="translate(28 108)">
+            <circle cx="0" cy="-5" r="9" fill="#ff7fb0"/>
+            <circle cx="-3.2" cy="-6" r="1.4" fill="#4a1435"/><circle cx="3.2" cy="-6" r="1.4" fill="#4a1435"/>
+            <path d="M-2 -2 q2 2 4 0" stroke="#4a1435" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+            <path d="M-9 1 q-2 6 1 8 M-3.4 3 q-1 6 2 7 M3.4 3 q1 6 -1 7 M9 1 q3 5 0 8" stroke="#ff7fb0" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- bubbles deco -->
+          <circle cx="24" cy="34" r="2.2" fill="#9fe9ff" opacity=".7"/>
+          <circle cx="16" cy="22" r="1.5" fill="#9fe9ff" opacity=".6"/>
+          <!-- small fish -->
+          <g transform="translate(150 62)">
+            <ellipse cx="0" cy="0" rx="7" ry="4.2" fill="#ff9f43"/><path d="M7 0 l6 -4 v8z" fill="#ff9f43"/><circle cx="-2.6" cy="-1" r="1.1" fill="#20304f"/>
+          </g>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="memory:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="memory:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="memory:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-spot" href="#/spot" data-game="spot"><div class="g-head"><span class="g-emj">🌈</span><h2>틀린 그림 찾기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <g fill="none" stroke-width="4.4" opacity=".55">
+            <path d="M18 104 A62 62 0 0 1 138 104" stroke="#ff8fa3"/>
+            <path d="M27 104 A53 53 0 0 1 129 104" stroke="#ffd166"/>
+            <path d="M36 104 A44 44 0 0 1 120 104" stroke="#8be0a4"/>
+          </g>
+          <!-- frame A -->
+          <g transform="translate(12 44) rotate(-6)">
+            <rect width="74" height="62" rx="11" fill="#fff" stroke="#ffb3c8" stroke-width="3.2"/>
+            <rect x="6" y="6" width="62" height="50" rx="7" fill="#cdeeff"/>
+            <circle cx="20" cy="19" r="7" fill="#ffd84d"/>
+            <path d="M6 56 C16 38 29 38 37 48 C45 36 57 36 68 56Z" fill="#7ed957"/>
+            <rect x="45" y="25" width="5" height="21" rx="2" fill="#9a6b3f"/>
+            <circle cx="47.5" cy="22" r="8" fill="#3fae5a"/>
+            <circle cx="44.5" cy="21" r="2.2" fill="#7ed957"/>
+          </g>
+          <!-- frame B -->
+          <g transform="translate(92 46) rotate(5)">
+            <rect width="74" height="62" rx="11" fill="#fff" stroke="#8fc1ff" stroke-width="3.2"/>
+            <rect x="6" y="6" width="62" height="50" rx="7" fill="#cdeeff"/>
+            <circle cx="20" cy="19" r="7" fill="#ff7676"/>
+            <path d="M6 56 C16 38 29 38 37 48 C45 36 57 36 68 56Z" fill="#7ed957"/>
+            <circle cx="48" cy="27" r="2.4" fill="#5c9a3a"/>
+          </g>
+          <!-- magnifier -->
+          <g transform="translate(132 80)">
+            <circle cx="0" cy="0" r="16" fill="rgba(255,255,255,.35)" stroke="#5b6ee1" stroke-width="5.4"/>
+            <line x1="12" y1="12" x2="23" y2="23" stroke="#5b6ee1" stroke-width="6.4" stroke-linecap="round"/>
+            <circle cx="-5" cy="-5" r="3.4" fill="#fff" opacity=".8"/>
+          </g>
+          <circle cx="127" cy="60" r="10.5" fill="none" stroke="#ff4d6d" stroke-width="3.2" stroke-dasharray="5 4"/>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="spot:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="spot:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="spot:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-train" href="#/train" data-game="train"><div class="g-head"><span class="g-emj">🚂</span><h2>길 이어주기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <circle cx="148" cy="24" r="11" fill="#fff0a0"/>
+          <g fill="#fff" opacity=".92">
+            <ellipse cx="34" cy="22" rx="17" ry="8"/><ellipse cx="51" cy="26" rx="12" ry="6.5"/>
+          </g>
+          <!-- hills -->
+          <path d="M0 98 C30 68 64 72 86 94 C106 78 140 74 180 100 L180 132 L0 132Z" fill="#8fd67c"/>
+          <path d="M0 110 C42 94 84 98 124 108 C144 112 160 110 180 106 L180 132 L0 132Z" fill="#5fbf6a"/>
+          <!-- tunnel -->
+          <path d="M124 114 a19 19 0 0 1 38 0 l0 18 l-38 0z" fill="#8a7764"/>
+          <path d="M131 114 a12 12 0 0 1 24 0 l0 14 l-24 0z" fill="#2b2622"/>
+          <path d="M119 113 h48" stroke="#f3e7d3" stroke-width="4" stroke-linecap="round"/>
+          <!-- track -->
+          <path d="M-4 120 C40 115 74 115 104 111 C116 109 124 110 131 114" stroke="#6b4f3a" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <path d="M-4 120 C40 115 74 115 104 111 C116 109 124 110 131 114" stroke="#f1e9da" stroke-width="3.2" fill="none" stroke-dasharray="5 7" stroke-linecap="round"/>
+          <!-- locomotive -->
+          <g transform="translate(14 70)">
+            <rect x="0" y="14" width="48" height="25" rx="7" fill="#ef5350"/>
+            <rect x="27" y="1" width="21" height="27" rx="6" fill="#3f9df0"/>
+            <rect x="31" y="7" width="13" height="11" rx="3" fill="#d9f2ff"/>
+            <rect x="6" y="0" width="9" height="16" rx="2.2" fill="#37474f"/>
+            <circle cx="47" cy="30" r="3.4" fill="#ffe066"/>
+            <rect x="0" y="34" width="48" height="5" rx="2.5" fill="#b0322f"/>
+            <circle cx="11" cy="44" r="7.4" fill="#37474f"/><circle cx="11" cy="44" r="2.8" fill="#b0bec5"/>
+            <circle cx="36" cy="44" r="7.4" fill="#37474f"/><circle cx="36" cy="44" r="2.8" fill="#b0bec5"/>
+            <circle cx="8" cy="-8" r="6" fill="#fff" opacity=".96"/>
+            <circle cx="18" cy="-17" r="4.6" fill="#fff" opacity=".86"/>
+            <circle cx="0" cy="-18" r="3.4" fill="#fff" opacity=".76"/>
+          </g>
+          <!-- trees -->
+          <g transform="translate(104 86)">
+            <rect x="-2" y="0" width="4" height="12" rx="1.5" fill="#8a5a33"/><circle cx="0" cy="-5" r="9" fill="#3fae5a"/><circle cx="-4" cy="-2" r="5" fill="#57c773"/>
+          </g>
+          <g transform="translate(166 92)">
+            <rect x="-2" y="0" width="4" height="11" rx="1.5" fill="#8a5a33"/><circle cx="0" cy="-4" r="8" fill="#3fae5a"/>
+          </g>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="train:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="train:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="train:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-pair" href="#/pair" data-game="pair"><div class="g-head"><span class="g-emj">⚡</span><h2>짝 잇기</h2></div><div class="g-art pair-home-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <g stroke="#2f4f1a" stroke-width="1.4" opacity=".13">
+            <line x1="34" y1="18" x2="34" y2="114"/><line x1="62" y1="18" x2="62" y2="114"/><line x1="90" y1="18" x2="90" y2="114"/><line x1="118" y1="18" x2="118" y2="114"/><line x1="146" y1="18" x2="146" y2="114"/>
+            <line x1="20" y1="36" x2="160" y2="36"/><line x1="20" y1="66" x2="160" y2="66"/><line x1="20" y1="96" x2="160" y2="96"/>
+          </g>
+          <!-- 이어진 길 3쌍 -->
+          <path d="M34 36 V96" fill="none" stroke="#c08f00" stroke-width="13" stroke-linecap="round"/>
+          <path d="M34 36 V96" fill="none" stroke="#f5b800" stroke-width="10" stroke-linecap="round"/>
+          <path d="M34 36 V96" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="2.4" stroke-linecap="round" transform="translate(-2.4 -2.4)"/>
+          <path d="M90 36 V96" fill="none" stroke="#26903e" stroke-width="13" stroke-linecap="round"/>
+          <path d="M90 36 V96" fill="none" stroke="#3fbf5a" stroke-width="10" stroke-linecap="round"/>
+          <path d="M90 36 V96" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="2.4" stroke-linecap="round" transform="translate(-2.4 -2.4)"/>
+          <path d="M146 36 V96" fill="none" stroke="#2668cc" stroke-width="13" stroke-linecap="round"/>
+          <path d="M146 36 V96" fill="none" stroke="#3d8bfd" stroke-width="10" stroke-linecap="round"/>
+          <path d="M146 36 V96" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="2.4" stroke-linecap="round" transform="translate(-2.4 -2.4)"/>
+        </svg>
+        <img class="ph-tok" data-poke="25" style="--ring:#f5b800; left:18.9%; top:27.3%" alt="">
+        <img class="ph-tok" data-poke="25" style="--ring:#f5b800; left:18.9%; top:72.7%" alt="">
+        <img class="ph-tok" data-poke="1" style="--ring:#3fbf5a; left:50%; top:27.3%" alt="">
+        <img class="ph-tok" data-poke="1" style="--ring:#3fbf5a; left:50%; top:72.7%" alt="">
+        <img class="ph-tok" data-poke="7" style="--ring:#3d8bfd; left:81.1%; top:27.3%" alt="">
+        <img class="ph-tok" data-poke="7" style="--ring:#3d8bfd; left:81.1%; top:72.7%" alt=""></div><div class="g-prog"><div class="pg" data-hp="pair:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="pair:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="pair:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-odd" href="#/odd" data-game="odd"><div class="g-head"><span class="g-emj">🔍</span><h2>다른 하나 찾기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <!-- 3x3 faces -->
+          <g font-family="TMW">
+            <!-- row1 -->
+            <g transform="translate(58 30)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(90 30)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(122 30)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- row2 -->
+            <g transform="translate(58 62)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(90 62)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(122 62)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- row3 -->
+            <g transform="translate(58 94)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(90 94)">
+              <circle r="13" fill="#ffb347"/><path d="M-13 -7 q4 -8 9 -2 q4 -6 9 0" fill="#ffb347" stroke="#e08a14" stroke-width="1.5" stroke-linejoin="round"/>
+              <circle cx="-4.6" cy="-1" r="2" fill="#4a2a00"/><circle cx="4.6" cy="-1" r="2" fill="#4a2a00"/>
+              <path d="M-2.6 3 l2.6 3 2.6 -3z" fill="#ff6b3d"/><path d="M-4 8 q4 2 8 0" stroke="#4a2a00" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- the odd one: blue, surprised -->
+            <g transform="translate(122 94)">
+              <circle r="13" fill="#6fb3ff" stroke="#3a7bd5" stroke-width="1.6"/>
+              <circle cx="-4.6" cy="-2" r="2.4" fill="#10305c"/><circle cx="4.6" cy="-2" r="2.4" fill="#10305c"/>
+              <circle cx="-5.4" cy="-3" r=".9" fill="#fff"/><circle cx="3.8" cy="-3" r=".9" fill="#fff"/>
+              <circle cx="0" cy="4" r="2.6" fill="#10305c"/>
+            </g>
+          </g>
+          <!-- magnifier ring over odd -->
+          <g transform="translate(122 94)">
+            <circle r="20" fill="rgba(255,255,255,.28)" stroke="#5b6ee1" stroke-width="4.6"/>
+            <line x1="15" y1="15" x2="27" y2="27" stroke="#5b6ee1" stroke-width="5.6" stroke-linecap="round"/>
+          </g>
+          <path d="M18 34 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8z" fill="#f4a3c8"/>
+          <path d="M160 104 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#b99cff"/>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="odd:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="odd:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="odd:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-pattern" href="#/pattern" data-game="pattern"><div class="g-head"><span class="g-emj">🔢</span><h2>규칙 찾기</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <g transform="translate(-10 4)">
+            <g>
+              <rect x="16" y="42" width="30" height="30" rx="8" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.45)" stroke-width="1.6" transform="rotate(-4 31 57)"/>
+              <circle cx="31" cy="57" r="8" fill="#7be7ff" transform="rotate(-4 31 57)"/>
+              <rect x="50" y="42" width="30" height="30" rx="8" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.45)" stroke-width="1.6" transform="rotate(-4 65 57)"/>
+              <path d="M65 49 l9 15 h-18z" fill="#ff8fb3" transform="rotate(-4 65 57)"/>
+              <rect x="84" y="42" width="30" height="30" rx="8" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.45)" stroke-width="1.6" transform="rotate(-4 99 57)"/>
+              <circle cx="99" cy="57" r="8" fill="#7be7ff" transform="rotate(-4 99 57)"/>
+              <rect x="118" y="42" width="30" height="30" rx="8" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.45)" stroke-width="1.6" transform="rotate(-4 133 57)"/>
+              <path d="M133 49 l9 15 h-18z" fill="#ff8fb3" transform="rotate(-4 133 57)"/>
+            </g>
+            <g>
+              <rect x="152" y="40" width="32" height="32" rx="9" fill="#ffd84d" transform="rotate(4 168 56)"/>
+              <text x="168" y="68" text-anchor="middle" font-family="Jua" font-size="25" fill="#38278a" transform="rotate(4 168 56)">?</text>
+            </g>
+            <circle cx="50" cy="94" r="5" fill="#ffe066" opacity=".9"/>
+            <circle cx="90" cy="104" r="3.4" fill="#7be7ff" opacity=".9"/>
+            <path d="M124 96 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8 -4 -4 -1.8 4 -1.8z" fill="#ffe066"/>
+            <path d="M28 26 l1.5 3.4 3.4 1.5 -3.4 1.5 -1.5 3.4 -1.5 -3.4 -3.4 -1.5 3.4 -1.5z" fill="#ff8fb3" opacity=".85"/>
+          </g>
+        </svg></div><div class="g-prog"><div class="pg" data-hp="pattern:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="pattern:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="pattern:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+<a class="gcard g-ttt" href="#/tictactoe" data-game="tictactoe"><div class="g-head"><span class="g-emj">⭕</span><h2>틱택토</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+  <rect x="24" y="6" width="132" height="120" rx="18" fill="#fff7ec" stroke="#ffc79e" stroke-width="4"/>
+  <g stroke="#e0a273" stroke-width="5" stroke-linecap="round">
+    <line x1="66" y1="16" x2="66" y2="116"/><line x1="114" y1="16" x2="114" y2="116"/>
+    <line x1="34" y1="46" x2="146" y2="46"/><line x1="34" y1="84" x2="146" y2="84"/>
+  </g>
+  <g stroke="#ff5c6c" stroke-width="7" stroke-linecap="round">
+    <line x1="40" y1="20" x2="58" y2="40"/><line x1="58" y1="20" x2="40" y2="40"/>
+    <line x1="124" y1="88" x2="140" y2="110"/><line x1="140" y1="88" x2="124" y2="110"/>
+  </g>
+  <g fill="none" stroke="#3d8bfd" stroke-width="6.5">
+    <circle cx="90" cy="30" r="12"/><circle cx="48" cy="100" r="12"/>
+  </g>
+  <g fill="none" stroke="#ff5c6c" stroke-width="6.5"><circle cx="90" cy="100" r="12"/></g>
+  <path d="M150 18 l2.2 5 5 2.2 -5 2.2 -2.2 5 -2.2 -5 -5 -2.2 5 -2.2z" fill="#ffc93c"/>
+</svg></div><div class="g-prog omok-prog"><div class="om" data-hr="tictactoe:easy"><span>AI 쉬움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="tictactoe:normal"><span>AI 보통</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="tictactoe:hard"><span>AI 어려움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div></div></a>
+<a class="gcard g-omok" href="#/omok" data-game="omok"><div class="g-head"><span class="g-emj">🪵</span><h2>오목</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+          <defs>
+            <radialGradient id="ok-b" cx="34%" cy="30%" r="78%">
+              <stop offset="0" stop-color="#737784"/><stop offset="1" stop-color="#0d0f13"/>
+            </radialGradient>
+            <radialGradient id="ok-w" cx="34%" cy="30%" r="78%">
+              <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c6ccd8"/>
+            </radialGradient>
+          </defs>
+          <g transform="rotate(-5 90 66)">
+            <rect x="24" y="20" width="128" height="104" rx="11" fill="#f2d39c" stroke="#a86b2d" stroke-width="3.4"/>
+            <rect x="31" y="27" width="114" height="90" rx="6" fill="#e6b873"/>
+            <g stroke="#7a4a1c" stroke-width="1.25" opacity=".62">
+              <line x1="41" y1="35" x2="135" y2="35"/><line x1="41" y1="45.5" x2="135" y2="45.5"/><line x1="41" y1="56" x2="135" y2="56"/><line x1="41" y1="66.5" x2="135" y2="66.5"/><line x1="41" y1="77" x2="135" y2="77"/><line x1="41" y1="87.5" x2="135" y2="87.5"/><line x1="41" y1="98" x2="135" y2="98"/><line x1="41" y1="108.5" x2="135" y2="108.5"/>
+              <line x1="41" y1="35" x2="41" y2="108.5"/><line x1="56.5" y1="35" x2="56.5" y2="108.5"/><line x1="72" y1="35" x2="72" y2="108.5"/><line x1="87.5" y1="35" x2="87.5" y2="108.5"/><line x1="103" y1="35" x2="103" y2="108.5"/><line x1="118.5" y1="35" x2="118.5" y2="108.5"/><line x1="134" y1="35" x2="134" y2="108.5"/>
+            </g>
+            <circle cx="87.5" cy="66.5" r="2" fill="#7a4a1c" opacity=".7"/>
+            <circle cx="56.5" cy="45.5" r="2" fill="#7a4a1c" opacity=".7"/>
+            <circle cx="118.5" cy="87.5" r="2" fill="#7a4a1c" opacity=".7"/>
+            <!-- stones -->
+            <g stroke="#00000022" stroke-width="1">
+              <circle cx="72" cy="56" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="87.5" cy="66.5" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="103" cy="77" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="56.5" cy="77" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+              <circle cx="72" cy="66.5" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+              <circle cx="87.5" cy="56" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+              <circle cx="103" cy="56" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="72" cy="45.5" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="87.5" cy="77" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+              <circle cx="103" cy="66.5" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+              <circle cx="118.5" cy="66.5" r="6.6" fill="url(#ok-w)"/>
+              <circle cx="56.5" cy="56" r="6.6" fill="url(#ok-b)" stroke="#ffffff22"/>
+            </g>
+            <circle cx="103" cy="66.5" r="2.2" fill="#ff5c5c"/>
+          </g>
+          <path d="M14 28 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6z" fill="#fff3c9" opacity=".85"/>
+        </svg></div><div class="g-prog omok-prog"><div class="om" data-hr="omok:easy"><span>AI 쉬움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="omok:normal"><span>AI 보통</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="omok:hard"><span>AI 어려움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div></div></a>
+<a class="gcard g-chess" href="#/chess" data-game="chess"><div class="g-head"><span class="g-emj">♟️</span><h2>체스</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+  <g transform="translate(26 10)">
+    <rect width="104" height="104" rx="12" fill="#f1e6d2" stroke="#8797d0" stroke-width="4"/>
+    <g fill="#b28963">
+      <rect x="12" y="12" width="20" height="20"/><rect x="52" y="12" width="20" height="20"/><rect x="92" y="12" width="20" height="20"/>
+      <rect x="32" y="32" width="20" height="20"/><rect x="72" y="32" width="20" height="20"/>
+      <rect x="12" y="52" width="20" height="20"/><rect x="52" y="52" width="20" height="20"/><rect x="92" y="52" width="20" height="20"/>
+      <rect x="32" y="72" width="20" height="20"/><rect x="72" y="72" width="20" height="20"/>
+      <rect x="12" y="92" width="20" height="20"/><rect x="52" y="92" width="20" height="20"/><rect x="92" y="92" width="20" height="20"/>
+    </g>
+    <!-- white king -->
+    <g transform="translate(62 16)">
+      <circle cx="0" cy="8" r="7" fill="#fff" stroke="#4f5f99" stroke-width="3"/>
+      <path d="M-12 30 C-12 18 12 18 12 30 L14 40 H-14Z" fill="#fff" stroke="#4f5f99" stroke-width="3"/>
+      <rect x="-16" y="39" width="32" height="7" rx="3" fill="#fff" stroke="#4f5f99" stroke-width="3"/>
+      <path d="M0 -4 V8 M-5 1 H5" stroke="#4f5f99" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <!-- black knight -->
+    <g transform="translate(40 70)">
+      <path d="M-15 44 C-14 27 -10 8 2 -2 L8 -10 L12 -3 L18 2 L10 10 C22 20 22 34 16 44Z" fill="#2f3350" stroke="#1c1f36" stroke-width="2.5"/>
+      <circle cx="4" cy="8" r="2" fill="#fff"/>
+      <rect x="-18" y="43" width="38" height="7" rx="3" fill="#2f3350"/>
+    </g>
+    <!-- black pawn -->
+    <g transform="translate(90 84)">
+      <circle cx="0" cy="2" r="7" fill="#2f3350"/>
+      <path d="M-11 32 C-10 18 10 18 11 32Z" fill="#2f3350"/>
+      <rect x="-14" y="31" width="28" height="7" rx="3" fill="#2f3350"/>
+    </g>
+  </g>
+  <path d="M148 24 l2.6 6 6 2.6 -6 2.6 -2.6 6 -2.6 -6 -6 -2.6 6 -2.6z" fill="#5568c8"/>
+  <circle cx="150" cy="96" r="7" fill="#ffd84d" opacity=".85"/>
+</svg></div><div class="g-prog omok-prog"><div class="om" data-hr="chess:easy"><span>AI 쉬움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="chess:normal"><span>AI 보통</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div><div class="om" data-hr="chess:hard"><span>AI 어려움</span><b>0<i>승</i>0<i>패</i>0<i>무</i></b></div></div></a>
+<a class="gcard g-rush" href="#/rushhour" data-game="rushhour"><div class="g-head"><span class="g-emj">🚗</span><h2>러시아워</h2></div><div class="g-art"><svg viewBox="0 0 180 132" aria-hidden="true">
+  <rect x="22" y="8" width="136" height="116" rx="16" fill="#cfd9ea" stroke="#8ea2c8" stroke-width="4"/>
+  <g fill="rgba(255,255,255,.35)">
+    <rect x="32" y="18" width="14" height="14" rx="3"/><rect x="58" y="18" width="14" height="14" rx="3"/><rect x="84" y="18" width="14" height="14" rx="3"/><rect x="110" y="18" width="14" height="14" rx="3"/><rect x="132" y="18" width="14" height="14" rx="3"/>
+    <rect x="32" y="46" width="14" height="14" rx="3"/><rect x="84" y="46" width="14" height="14" rx="3"/><rect x="132" y="46" width="14" height="14" rx="3"/>
+    <rect x="32" y="74" width="14" height="14" rx="3"/><rect x="58" y="74" width="14" height="14" rx="3"/><rect x="84" y="74" width="14" height="14" rx="3"/><rect x="132" y="74" width="14" height="14" rx="3"/>
+    <rect x="32" y="102" width="14" height="14" rx="3"/><rect x="58" y="102" width="14" height="14" rx="3"/><rect x="110" y="102" width="14" height="14" rx="3"/>
+  </g>
+  <rect x="24" y="44" width="60" height="19" rx="7" fill="#e53935" stroke="#fff" stroke-width="2"/>
+  <path d="M92 53 H130" stroke="#ffd84d" stroke-width="5" stroke-dasharray="6 5" stroke-linecap="round"/>
+  <rect x="84" y="20" width="19" height="46" rx="7" fill="#2f7de1" stroke="#fff" stroke-width="2"/>
+  <rect x="108" y="72" width="19" height="44" rx="7" fill="#2fa85a" stroke="#fff" stroke-width="2"/>
+  <rect x="58" y="72" width="44" height="19" rx="7" fill="#f2b100" stroke="#fff" stroke-width="2"/>
+  <rect x="34" y="96" width="19" height="20" rx="7" fill="#8e5cf0" stroke="#fff" stroke-width="2"/>
+  <path d="M158 54 l9 0 m-4 -5 l5 5 -5 5" stroke="#f0722f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div><div class="g-prog"><div class="pg" data-hp="rushhour:easy"><div class="pg-t"><span>쉬움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="rushhour:normal"><div class="pg-t"><span>보통</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div><div class="pg" data-hp="rushhour:hard"><div class="pg-t"><span>어려움</span><b>0<small>/100</small></b></div><div class="pg-bar"><i style="width:0%"></i></div></div></div></a>
+    </main>
+
+    <footer class="home-foot">
+      <span>👆 게임 카드를 누르면 바로 시작해요</span>
+      <span>📶 인터넷이 없어도 게임과 기록은 이 기기에만 저장돼요</span>
+    </footer>
+  </div>
+</template>
+<script src="js/poke-sprites.js"></script>
+<script src="js/chess-engine.js"></script>
+<script src="js/rush-levels.js"></script>
+<script src="js/core.js"></script>
+<script src="js/game-maze.js"></script>
+<script src="js/game-sudoku.js"></script>
+<script src="js/game-memory.js"></script>
+<script src="js/game-spot.js"></script>
+<script src="js/game-train.js"></script>
+<script src="js/game-pair.js"></script>
+<script src="js/game-odd.js"></script>
+<script src="js/game-pattern.js"></script>
+<script src="js/game-tictactoe.js"></script>
+<script src="js/game-omok.js"></script>
+<script src="js/game-chess.js"></script>
+<script src="js/game-rushhour.js"></script>
+</body>
+</html>

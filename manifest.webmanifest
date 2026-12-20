@@ -1,0 +1,17 @@
+{
+  "name": "두뇌 팡팡 놀이터",
+  "short_name": "두뇌 팡팡",
+  "description": "인터넷 없이도 언제든 켜지는 12가지 두뇌·미니 게임 놀이터",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#eaf2ff",
+  "theme_color": "#eaf2ff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

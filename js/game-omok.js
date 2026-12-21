@@ -1,6 +1,7 @@
 /* ⑩ 오목 — 고전 나무 바둑판 15×15, AI 쉬움/보통/어려움 + 2인용, 생각 시간, 무르기, 승/패/무 전적
    v1.1: AI 대결 시 내 말(흑/백)을 고르고 시작 · 전통 규칙대로 흑 선공(내가 백이면 AI가 먼저)
-   AI 전 단계: 즉시 승리/방어, 열린 3목·4목 공격/방어를 놓치지 않고 엉뚱한 착수를 하지 않도록 평가·후보 선택 개선 */
+   v1.2: 난이도 차이를 분명히 — 쉬움은 돌 근처·변두리 금지 + 3목/4목 방어에 적당한 빈틈(아이도 이길 수 있게),
+   보통은 대부분 방어하되 가끔 빈틈, 어려움은 열린 4목·4목을 모두 막고 2수 앞까지 읽는다 */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -66,6 +67,101 @@
   }
   function copyBoard(b) { return b.map(function (row) { return row.slice(); }); }
 
+  function near1(b, r, c) {
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      if (inB(r + dr, c + dc) && b[r + dr][c + dc]) return true;
+    }
+    return false;
+  }
+  function bestBy(list, fn) {
+    var best = null, bv = -Infinity;
+    for (var i = 0; i < list.length; i++) { var v = fn(list[i]); if (v > bv) { bv = v; best = list[i]; } }
+    return best;
+  }
+
+  // 쉬움: 돌 근처에서만 두고(변두리 금지), 3목/4목 방어는 적당한 빈틈을 남긴다
+  function easyChoose(b, me, opp, scored) {
+    var pool = scored.filter(function (x) {
+      var tactical = x.atk >= S_THREE || x.def >= S_THREE;
+      if (tactical) return true;
+      if (x.r === 0 || x.r === N - 1 || x.c === 0 || x.c === N - 1) return false;
+      return near1(b, x.r, x.c);
+    });
+    if (!pool.length) pool = scored;
+    function dropHighThreat(list, limit) {
+      var alt = list.filter(function (x) { return x.def < limit; });
+      return alt.length ? alt : list;
+    }
+
+    // 1) 상대가 바로 이기는 수(4목 → 5목): 78%만 막는다 — 가끔 빈틈을 남겨 아이가 이길 수 있게
+    var defWin = pool.filter(function (x) { return x.def >= S_WIN; });
+    if (defWin.length) {
+      if (Math.random() < 0.78) return pickOne(bestBy(defWin, function (x) { return x.atk + x.def * 0.4; }));
+      pool = dropHighThreat(pool, S_WIN); // 놓칠 때는 막는 자리를 일부러 피하고 공격
+    }
+
+    // 2) 내 열린 4목(무조건 이기는 수)은 대부분 잡는다
+    var myOpen4 = pool.filter(function (x) { return x.atk >= S_OPEN4; });
+    if (myOpen4.length && Math.random() < 0.9) return pickOne(bestBy(myOpen4, function (x) { return x.atk + x.def; }));
+
+    // 3) 상대 열린 4목을 허용하는 자리(열린 3목의 끝 등): 45%만 막는다
+    var defOpen4 = pool.filter(function (x) { return x.def >= S_OPEN4; });
+    if (defOpen4.length) {
+      if (Math.random() < 0.45) return pickOne(bestBy(defOpen4, function (x) { return x.atk + x.def * 0.3; }));
+      pool = dropHighThreat(pool, S_OPEN4);
+    }
+
+    // 4) 상대 4목(한쪽 끝)을 허용하는 자리: 35%만 막는다
+    var defFour = pool.filter(function (x) { return x.def >= S_FOUR; });
+    if (defFour.length) {
+      if (Math.random() < 0.35) return pickOne(bestBy(defFour, function (x) { return x.atk + x.def * 0.3; }));
+      pool = dropHighThreat(pool, S_FOUR);
+    }
+
+    // 5) 상대 열린 3목: 절반 조금 넘게(55%) 막는다
+    var defOpen3 = pool.filter(function (x) { return x.def >= S_OPEN3; });
+    if (defOpen3.length) {
+      if (Math.random() < 0.55) return pickOne(bestBy(defOpen3, function (x) { return x.atk + x.def * 0.25; }));
+      pool = dropHighThreat(pool, S_OPEN3);
+    }
+
+    // 6) 그 외: 공격 위주로 두되 돌 근처 상위 3곳 중 하나를 고른다
+    pool.forEach(function (x) { x.total = x.atk + x.def * 0.25; });
+    pool.sort(function (a, b2) { return b2.total - a.total; });
+    var top = pool.slice(0, Math.min(3, pool.length));
+    var r = Math.random();
+    var idx = r < 0.55 ? 0 : (r < 0.82 ? Math.min(1, top.length - 1) : Math.min(2, top.length - 1));
+    if (idx > 0 && top[idx].total < top[0].total * 0.45) idx = 0;
+    return pickOne(top[idx]);
+  }
+
+  // 보통: 대부분 막되 가끔 한 수씩 빈틈을 둔다 (어려움보다 한 단계 낮은 수비)
+  function normalChoose(scored) {
+    var defOpen4 = scored.filter(function (x) { return x.def >= S_OPEN4; });
+    if (defOpen4.length) {
+      if (Math.random() < 0.9) return pickOne(bestBy(defOpen4, function (x) { return x.atk + x.def * 0.5; }));
+      scored = scored.filter(function (x) { return x.def < S_FOUR; });
+      if (!scored.length) return pickOne(bestBy(defOpen4, function (x) { return x.atk + x.def * 0.5; }));
+    }
+    var defFour = scored.filter(function (x) { return x.def >= S_FOUR; });
+    if (defFour.length) {
+      if (Math.random() < 0.85) return pickOne(bestBy(defFour, function (x) { return x.atk + x.def * 0.5; }));
+      scored = scored.filter(function (x) { return x.def < S_OPEN3; });
+      if (!scored.length) return pickOne(bestBy(defFour, function (x) { return x.atk + x.def * 0.5; }));
+    }
+    var defOpen3 = scored.filter(function (x) { return x.def >= S_OPEN3; });
+    if (defOpen3.length) {
+      if (Math.random() < 0.8) return pickOne(bestBy(defOpen3, function (x) { return x.atk + x.def * 0.5; }));
+      var alt = scored.filter(function (x) { return x.def < S_OPEN3; });
+      if (alt.length) scored = alt;
+    }
+    scored.forEach(function (x) { x.total = x.atk + x.def * 1.0; });
+    scored.sort(function (a, b2) { return b2.total - a.total; });
+    if (scored.length > 1 && scored[1].total >= scored[0].total * 0.9 && Math.random() < 0.2) return pickOne(scored[1]);
+    return pickOne(scored[0]);
+  }
+
   function aiChoose(b, me, level) {
     var opp = me === 'X' ? 'O' : 'X';
     var cands = candidates(b);
@@ -75,58 +171,38 @@
       return { r: q.r, c: q.c, atk: atk, def: def, total: atk + def };
     });
 
-    // 1) 내가 바로 이기는 수
+    // 1) 내가 바로 이기는 수 (전 난이도 공통)
     var wins = scored.filter(function (x) { return x.atk >= S_WIN; });
-    if (wins.length) return { r: wins[0].r, c: wins[0].c };
+    if (wins.length) return pickOne(bestBy(wins, function (x) { return x.atk + x.def; }));
 
-    // 2) 상대가 바로 이기는 수는 반드시 막는다
+    if (level === 'easy') return easyChoose(b, me, opp, scored);
+
+    // 2) 상대가 바로 이기는 수는 반드시 막는다 (보통·어려움)
     var blocks = scored.filter(function (x) { return x.def >= S_WIN; });
-    if (blocks.length) {
-      blocks.sort(function (a, b2) { return (b2.atk + b2.def * 0.5) - (a.atk + a.def * 0.5); });
-      return { r: blocks[0].r, c: blocks[0].c };
-    }
+    if (blocks.length) return pickOne(bestBy(blocks, function (x) { return x.atk + x.def * 0.5; }));
 
     // 3) 내가 열린 4목(다음 수에 무조건 승리)을 만드는 수
     var open4 = scored.filter(function (x) { return x.atk >= S_OPEN4; });
-    if (open4.length) {
-      open4.sort(function (a, b2) { return (b2.atk + b2.def) - (a.atk + a.def); });
-      return { r: open4[0].r, c: open4[0].c };
-    }
+    if (open4.length) return pickOne(bestBy(open4, function (x) { return x.atk + x.def; }));
 
-    var defW = level === 'easy' ? 0.92 : (level === 'normal' ? 1.0 : 1.06);
+    if (level === 'normal') return normalChoose(scored);
+
+    // 4) 어려움: 상대 위협(열린 4목·4목)을 모두 막고 상위 8개를 2수 앞까지 확인
+    var defW = 1.06;
     scored.forEach(function (x) { x.total = x.atk + x.def * defW; });
     scored.sort(function (a, b2) { return b2.total - a.total; });
 
-    // 4) 상대가 열린 4목을 만들 수 있는 자리(열린 3목의 양 끝 등)는 반드시 막는다
     var open4Def = scored.filter(function (x) { return x.def >= S_OPEN4; });
     if (open4Def.length) {
       open4Def.sort(function (a, b2) { return (b2.atk + b2.def * defW) - (a.atk + a.def * defW); });
-      if (level === 'easy' && open4Def.length > 1 && Math.random() < 0.35) return pickOne(open4Def[1]);
-      if (level === 'normal' && open4Def.length > 1 && Math.random() < 0.15) return pickOne(open4Def[1]);
       return pickOne(open4Def[0]);
     }
-
-    // 5) 상대가 4목(한쪽 끝만 열린 4)을 만들 수 있는 자리도 놓치지 않는다
     var fourDef = scored.filter(function (x) { return x.def >= S_FOUR; });
     if (fourDef.length && scored[0].atk < S_FOUR) {
-      if (level === 'easy' && fourDef.length > 1 && Math.random() < 0.3) return pickOne(fourDef[1]);
+      fourDef.sort(function (a, b2) { return (b2.atk + b2.def * defW) - (a.atk + a.def * defW); });
       return pickOne(fourDef[0]);
     }
 
-    // 6) 난이도별 선택
-    if (level === 'easy') {
-      var pool = scored.slice(0, Math.min(3, scored.length)).filter(function (x) { return x.total >= scored[0].total * 0.55; });
-      if (!pool.length) pool = [scored[0]];
-      var r = Math.random();
-      var idx = r < 0.55 ? 0 : (r < 0.82 ? Math.min(1, pool.length - 1) : Math.min(2, pool.length - 1));
-      return pickOne(pool[idx]);
-    }
-    if (level === 'normal') {
-      if (scored.length > 1 && scored[1].total >= scored[0].total * 0.9 && Math.random() < 0.2) return pickOne(scored[1]);
-      return pickOne(scored[0]);
-    }
-
-    // 7) 어려움: 상위 8개를 2수 앞(상대 최선의 반격)까지 확인
     var tried = scored.slice(0, Math.min(8, scored.length));
     var best = null, bestVal = -Infinity;
     for (var t = 0; t < tried.length; t++) {

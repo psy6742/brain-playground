@@ -1,4 +1,7 @@
-/* ③ 짝 맞추기 — 🐳 바닷속 모험 (4×4 / 6×4 / 6×6 · 각 100판) */
+/* ③ 짝 맞추기 — 🐳 바닷속 모험 (4×4 / 6×4 / 6×6 · 각 100판)
+   v1.2: 진입 직후에는 카드 뒷면과 '🎮 게임 시작' 버튼만 보여 대기 →
+   게임 시작을 누르면 그때부터 미리보기(쉬움 10초/보통 15초/어려움 20초)와 시간바가 흐른다.
+   미리보기 중 '바로 시작 ▶'은 스킵용으로 유지 */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -40,12 +43,13 @@
         '<div class="ocean-bg"><div class="ray" style="left:12%"></div><div class="ray" style="left:42%"></div><div class="ray" style="left:72%"></div>' +
         '<div class="bub" style="left:8%;top:60%;width:26px;height:26px"></div><div class="bub" style="left:88%;top:30%;width:18px;height:18px"></div><div class="bub" style="left:70%;top:78%;width:22px;height:22px"></div></div>' +
         '<section class="mem-wrap">' +
-        '  <div class="mem-prev" data-role="prev"><span class="mp-label" data-role="pvLabel">👀 미리보기 <b data-role="pvSec">10</b>초</span>' +
+        '  <div class="mem-prev" data-role="prev" data-phase="idle"><span class="mp-label" data-role="pvLabel">🎮 게임 시작 버튼을 눌러요!</span>' +
         '    <span class="mp-bar"><i data-role="pvBar" style="width:100%"></i></span>' +
+        '    <button type="button" class="btn btn-sm mp-start" data-role="pvStart">🎮 게임 시작</button>' +
         '    <button type="button" class="btn btn-sm mp-skip" data-role="pvSkip">바로 시작 ▶</button></div>' +
         '  <div class="mem-board" data-role="board"><div class="mem-grid" data-role="grid"></div></div></section>' +
         '<aside class="panel">' +
-        '  <div class="p-card"><div class="p-title">🐳 같은 바다 친구를 짝지어요!</div><p class="p-text">시작 전 <b>미리보기</b> 동안 카드 앞면을 외우고, 카드를 눌러 뒤집어 <b>같은 그림 두 장</b>을 짝지어요. 모든 짝을 맞추면 클리어!</p></div>' +
+        '  <div class="p-card"><div class="p-title">🐳 같은 바다 친구를 짝지어요!</div><p class="p-text"><b>🎮 게임 시작</b>을 누르면 <b>미리보기</b> 동안 카드 앞면을 외우고, 카드를 눌러 뒤집어 <b>같은 그림 두 장</b>을 짝지어요. 모든 짝을 맞추면 클리어!</p></div>' +
         '  <div class="p-card"><div class="mem-stats"><div class="mem-stat"><b data-role="found">0</b><span>찾은 짝</span></div><div class="mem-stat"><b data-role="moves">0</b><span>뒤집은 횟수</span></div></div></div>' +
         api.progressCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 다시 하기</button></div></div>' +
@@ -59,8 +63,9 @@
       var pvBar = stage.querySelector('[data-role="pvBar"]');
       var pvLabel = stage.querySelector('[data-role="pvLabel"]');
       var pvSkip = stage.querySelector('[data-role="pvSkip"]');
+      var pvStartBtn = stage.querySelector('[data-role="pvStart"]');
       var LV = null, deck = [], cards = [], first = -1, lock = false, matched = 0, moves = 0, done = false, timers = [];
-      var previewing = false, pvTimer = null, pvStart = 0, pvDur = 0;
+      var previewing = false, pvTimer = null, pvStart = 0, pvDur = 0, phase = 'idle', curDiff = 'easy';
 
       function waveSvg() { return '<svg class="wave" viewBox="0 0 64 64"><path d="M6 24 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round"/><path d="M6 36 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M6 48 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round" opacity=".45"/></svg>'; }
       function checkSvg() { return '<svg viewBox="0 0 24 24"><path d="M5 13 l5 5 L19 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
@@ -74,6 +79,11 @@
         deck = BP.shuffle(picks.concat(picks), rng);
         cards = deck.map(function () { return { up: false, matched: false }; });
         first = -1; lock = false; matched = 0; moves = 0; done = false;
+        curDiff = diff || 'easy'; phase = 'idle'; previewing = false;
+        prevEl.setAttribute('data-phase', 'idle');
+        prevEl.classList.remove('done');
+        pvBar.style.width = '100%';
+        pvLabel.textContent = '🎮 게임 시작 버튼을 눌러요!';
         boardEl.className = 'mem-board ' + LV.board;
         gridEl.className = 'mem-grid ' + LV.cls;
         gridEl.style.gridTemplateColumns = 'repeat(' + LV.cols + ',1fr)';
@@ -86,17 +96,22 @@
         gridEl.querySelectorAll('.mcard').forEach(function (el) {
           el.addEventListener('click', function () { onCard(+el.getAttribute('data-i')); });
         });
-        beginPreview(diff);
+        // 시작 버튼을 누르기 전까지는 미리보기 시간도 게임 시간 제한도 흐르지 않는다
+        if (api._stopTimer) api._stopTimer();
         renderAllCards();
         updateStats();
       }
 
       function beginPreview(diff) {
+        if (phase !== 'idle') return;
         var sec = PREVIEW[diff] || 10;
-        pvDur = sec * 1000; pvStart = Date.now(); previewing = true;
+        phase = 'preview'; previewing = true;
+        prevEl.setAttribute('data-phase', 'preview');
+        pvDur = sec * 1000; pvStart = Date.now();
         prevEl.classList.remove('done');
         pvLabel.innerHTML = '👀 미리보기 <b data-role="pvSec">' + sec + '</b>초';
         pvBar.style.width = '100%';
+        renderAllCards();
         pvTimer = setInterval(tickPreview, 100);
       }
       function tickPreview() {
@@ -112,8 +127,10 @@
         previewing = false;
       }
       function endPreview() {
-        if (!previewing) return;
+        if (phase !== 'preview') return;
         stopPreview();
+        phase = 'done';
+        prevEl.setAttribute('data-phase', 'done');
         prevEl.classList.add('done');
         pvLabel.textContent = '🎮 카드를 뒤집어 같은 짝을 찾아요!';
         renderAllCards();
@@ -150,7 +167,7 @@
       }
 
       function onCard(i) {
-        if (previewing || lock || done || cards[i].up || cards[i].matched) return;
+        if (phase !== 'done' || lock || done || cards[i].up || cards[i].matched) return;
         cards[i].up = true; renderCard(i);
         if (first < 0) { first = i; return; }
         moves++;
@@ -172,7 +189,10 @@
         updateStats();
       }
 
+      pvStartBtn.addEventListener('click', function () { beginPreview(curDiff); });
       pvSkip.addEventListener('click', function () { endPreview(); });
+      // 시간 제한 스위치를 켜도 시작 전(대기·미리보기)에는 게임 시간이 줄지 않는다
+      api.on('timer', function () { if (phase !== 'done' && api._stopTimer) api._stopTimer(); });
       stage.querySelector('[data-role="restart"]').addEventListener('click', function () { api.restart(); });
       api.on('load', load);
       return function () { timers.forEach(clearTimeout); stopPreview(); };

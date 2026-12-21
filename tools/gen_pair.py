@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""짝 잇기(Flow Free) 300판 생성기 — 쉬움 5×5 / 보통 6×6 / 어려움 7×7 각 100판.
+"""짝 잇기(Flow Free) 300판 생성기 — 쉬움 4×4 / 보통 5×5 / 어려움 6×6 각 100판.
 
 판 전체(모든 칸)를 겹치지 않는 길(경로) 여러 개로 나눈 뒤, 각 길의 양 끝을
 같은 포켓몬 짝으로 삼는다. 따라서 모든 판은 "빈 칸 없이 판 전체를 채우는 해"가
@@ -13,7 +13,7 @@
 import random, json, sys, os
 
 DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-SIZES = {'easy': (5, 4, 5), 'normal': (6, 5, 6), 'hard': (7, 6, 7)}
+SIZES = {'easy': (4, 3, 4), 'normal': (5, 4, 5), 'hard': (6, 5, 6)}
 
 
 def nbrs(idx, n):
@@ -125,7 +125,7 @@ def make_level(n, k_rng, seed):
         rng = random.Random(seed * 100003 + attempt * 7919 + n * 131)
         k = rng.randint(k_rng[0], k_rng[1])
         paths = grow_partition(n, k, rng)
-        if paths and validate_level(n, paths):
+        if paths and k_rng[0] <= len(paths) <= k_rng[1] and validate_level(n, paths):
             # 끝점 문자열
             e = ['.'] * (n * n)
             for pi, p in enumerate(paths):

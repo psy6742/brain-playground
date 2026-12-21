@@ -2,18 +2,20 @@
    보드에는 같은 포켓몬 짝(끝점)들만 놓여 있고 나머지 칸은 빈 땅.
    손가락으로 빈 칸을 지나 선(길)을 그어 같은 포켓몬끼리 연결하고,
    모든 짝을 연결 + 안 지나간 빈 칸 없이 판 전체를 100% 채우면 클리어!
-   실제 포켓몬 100종 랜덤 출제 · 5×5 / 6×6 / 7×7 각 100판 (js/pair-levels.js: 전 판 전체 채우기 해 검증) */
+   실제 포켓몬 100종 랜덤 출제 · 4×4 / 5×5 / 6×6 각 100판 (js/pair-levels.js: 전 판 전체 채우기 해 검증)
+   v1.2: 판 크기 하향(쉬움 4×4·보통 5×5·어려움 6×6) + 오른쪽 패널에
+   '이번 판 친구들 · N쌍 연결 / M쌍 남음'과 이번 판 포켓몬 미니 원형 목록(연결 완료/미연결) 표시 */
 (function () {
   'use strict';
   var BP = window.BP;
-  var SIZES = { easy: 5, normal: 6, hard: 7 };
+  var SIZES = { easy: 4, normal: 5, hard: 6 };
   var COLORS = ['#f5b800', '#3fbf5a', '#3d8bfd', '#ff7b3d', '#f263b0', '#8e5cf0', '#12a6a6', '#e0488a', '#4b5fc9', '#2fa85a', '#e53935', '#7c3aed'];
   var STROKES = ['#c58f00', '#26903e', '#2668cc', '#cc5618', '#cc3a8a', '#6a3bd0', '#0a7f7f', '#b02f6a', '#36489f', '#1c7a40', '#b32422', '#5a25bf'];
   var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   BP.register('pair', {
     emoji: '⚡', title: '짝 잇기', theme: '포켓몬 친구들', bodyClass: 'pair-page', kind: 'puzzle', timeLimit: 150,
-    diffShort: { easy: '5×5', normal: '6×6', hard: '7×7' },
+    diffShort: { easy: '4×4', normal: '5×5', hard: '6×6' },
     mount: function (stage, api) {
       stage.innerHTML =
         '<section class="pr-wrap">' +
@@ -21,15 +23,18 @@
         '</section>' +
         '<aside class="panel">' +
         '  <div class="p-card"><div class="p-title">⚡ 같은 포켓몬끼리 선을 이어요!</div><p class="p-text">같은 포켓몬에서 손가락으로 <b>빈 칸을 지나 선</b>을 그어 이어요. <b>모든 짝을 잇고 빈 칸 없이 판 전체를 가득 채우면</b> 클리어!</p></div>' +
-        '  <div class="p-card"><div class="mem-stats"><div class="mem-stat"><b data-role="doneN">0/0</b><span>이은 짝</span></div><div class="mem-stat"><b data-role="fillN">0/0</b><span>채운 칸</span></div></div></div>' +
+        '  <div class="p-card" data-role="friendsCard"><div class="p-label" data-role="friendsLabel">이번 판 친구들 · 0쌍 연결 / 0쌍 남음</div>' +
+        '    <div class="pair-mons" data-role="monList"></div>' +
+        '    <div class="tiny-note" data-role="fillNote" style="text-align:center"></div></div>' +
         api.progressCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 다시 하기</button></div></div>' +
         '</aside>';
 
       var gridEl = stage.querySelector('[data-role="grid"]');
       var linesSvg = stage.querySelector('[data-role="lines"]');
-      var doneEl = stage.querySelector('[data-role="doneN"]');
-      var fillEl = stage.querySelector('[data-role="fillN"]');
+      var friendsLabel = stage.querySelector('[data-role="friendsLabel"]');
+      var monListEl = stage.querySelector('[data-role="monList"]');
+      var fillNoteEl = stage.querySelector('[data-role="fillNote"]');
       var SPR = window.POKE_SPRITES || {}, IDS = window.POKE_SPRITE_IDS || Object.keys(SPR).map(Number);
       var LEVELS = window.PAIR_LEVELS || { easy: [], normal: [], hard: [] };
 
@@ -39,7 +44,7 @@
         timers.forEach(clearTimeout); timers = [];
         var list = LEVELS[diff] || LEVELS.easy || [];
         var lv = list[idx % Math.max(1, list.length)];
-        if (!lv) lv = { n: 5, k: 2, e: '0...1..0..1..........', s: [] };
+        if (!lv) lv = { n: 4, k: 2, e: '0...1...........', s: [] };
         n = lv.n; K = lv.k;
         endId = []; owner = []; paths = [];
         for (var i = 0; i < n * n; i++) {
@@ -71,6 +76,16 @@
         }
         gridEl.querySelectorAll('.pc-cell').forEach(function (el) { el.remove(); });
         gridEl.insertAdjacentHTML('beforeend', html);
+        // 이번 판 포켓몬 목록 (미니 원형 이미지 + 이름 + 연결 상태)
+        var fr = '';
+        for (var pid = 0; pid < K; pid++) {
+          var spp = SPR[pokeOf[pid]] || {};
+          fr += '<div class="mon-row todo" data-pid="' + pid + '">' +
+            '<span class="mon-ava" style="--ring:' + COLORS[pid % COLORS.length] + '">' +
+            (spp.uri ? '<img src="' + spp.uri + '" alt="' + BP.esc(spp.name || '') + '" draggable="false">' : '') +
+            '</span><b>' + BP.esc(spp.name || ('포켓몬 ' + (pid + 1))) + '</b><span class="mon-state">이어 주세요!</span></div>';
+        }
+        monListEl.innerHTML = fr;
         updateStats();
         renderPaths();
       }
@@ -216,20 +231,38 @@
           var pth = paths[pid2];
           tk.classList.toggle('sel', !!(drag && drag.pid === pid2 && pth && pth.length > 0 && pth[pth.length - 1] === c));
         });
+        updateFriends();
+      }
+
+      function isConnected(pid) {
+        var p = paths[pid];
+        if (!p || p.length < 2) return false;
+        var last = p[p.length - 1];
+        return endId[last] === pid && last !== p[0];
+      }
+      function updateFriends() {
+        var conn = 0;
+        for (var pid = 0; pid < K; pid++) {
+          var ok = isConnected(pid);
+          if (ok) conn++;
+          var row = monListEl.querySelector('.mon-row[data-pid="' + pid + '"]');
+          if (row) {
+            row.classList.toggle('ok', ok);
+            row.classList.toggle('todo', !ok);
+            row.classList.toggle('now', !!(drag && drag.pid === pid && !ok));
+            var st = row.querySelector('.mon-state');
+            if (st) st.textContent = ok ? '연결 완료 ✓' : '이어 주세요!';
+          }
+        }
+        if (friendsLabel) friendsLabel.textContent = '이번 판 친구들 · ' + conn + '쌍 연결 / ' + (K - conn) + '쌍 남음';
       }
 
       function updateStats() {
         var conn = 0, filled = 0;
-        for (var pid = 0; pid < K; pid++) {
-          var p = paths[pid];
-          if (p && p.length > 1) {
-            var last = p[p.length - 1];
-            if (endId[last] === pid && last !== p[0]) conn++;
-          }
-        }
+        for (var pid = 0; pid < K; pid++) if (isConnected(pid)) conn++;
         for (var i = 0; i < n * n; i++) if (owner[i] >= 0) filled++;
-        if (doneEl) doneEl.textContent = conn + '/' + K;
-        if (fillEl) fillEl.textContent = filled + '/' + (n * n);
+        if (friendsLabel) friendsLabel.textContent = '이번 판 친구들 · ' + conn + '쌍 연결 / ' + (K - conn) + '쌍 남음';
+        if (fillNoteEl) fillNoteEl.textContent = '채운 칸 ' + filled + ' / ' + (n * n);
       }
 
       function checkWin() {

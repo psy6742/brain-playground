@@ -1,5 +1,8 @@
 /* ⑪ 체스 — 오프라인 AI 쉬움/보통/어려움 + 2인용, 생각 시간, 합법 수 표시·캐슬링·폰 프로모션, 승/패/무 전적
-   규칙·탐색 엔진은 chess-kids의 검증된 chess-engine.js(CHESS)를 그대로 재사용 */
+   규칙·탐색 엔진은 chess-kids의 검증된 chess-engine.js(CHESS)를 그대로 재사용
+   v1.2: AI 대결에서 흑을 고르면 판을 180° 회전해 내 말(흑)이 항상 아래쪽(8·7행),
+   백 말이 위쪽(2·1행)에 오게 표시 — 클릭·합법 수·프로모션·좌표(파일/랭크) 표기 모두 회전 반영.
+   2인용은 기본(하단 백) 유지 */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -54,15 +57,19 @@
       var st = null, keys = [], legal = [], selected = null, over = false, lastMove = null, aiTimer = null, aiThinking = false, promoMoves = null;
       var myColor = 'w', sideChosen = false;
 
+      // DOM 칸 순서(0=화면 왼쪽 위 … 63=화면 오른쪽 아래)는 그대로 두고,
+      // 흑을 고르면 화면 칸 p가 보드 칸 63-p 를 나타내도록 180° 회전한다.
+      function flipped() { return isAIMode() && myColor === 'b'; }
+      function boardOfDom(p) { return flipped() ? 63 - p : p; }
+
       // build 64 squares
       for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var p0 = r * 8 + c;
         var sq = document.createElement('button');
         sq.type = 'button';
         sq.className = 'ch-sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-        sq.setAttribute('data-sq', r * 8 + c);
-        if (r === 7) sq.insertAdjacentHTML('beforeend', '<span class="ch-file">' + 'abcdefgh'[c] + '</span>');
-        if (c === 0) sq.insertAdjacentHTML('beforeend', '<span class="ch-rank">' + (8 - r) + '</span>');
-        sq.addEventListener('click', (function (idx) { return function () { onSquare(idx); }; })(r * 8 + c));
+        sq.setAttribute('data-sq', p0);
+        sq.addEventListener('click', (function (p) { return function () { onSquare(boardOfDom(p)); }; })(p0));
         gridEl.appendChild(sq);
       }
 
@@ -76,7 +83,7 @@
           var on = btn.getAttribute('data-side') === myColor;
           btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
-        sideNote.textContent = myColor === 'w' ? '백(흰색) · 내가 먼저 둬요' : '흑(검은색) · AI가 먼저 둬요';
+        sideNote.textContent = myColor === 'w' ? '백(흰색) · 내가 먼저 둬요' : '흑(검은색) · AI가 먼저 둬요 (흑은 아래쪽)';
       }
       function showSideChooser() {
         api.overlay({
@@ -102,18 +109,24 @@
         if (selected !== null) {
           legal.forEach(function (m) { if (m.from === selected) { moveTargets[m.to] = st.b[m.to] || (m.flag === 'ep') ? 'cap' : 'move'; } });
         }
+        var flip = flipped();
+        gridEl.classList.toggle('flipped', flip);
         for (var i = 0; i < 64; i++) {
-          var el = sqs[i];
+          var p = flip ? 63 - i : i;
+          var el = sqs[p];
           var cls = 'ch-sq ' + (((i >> 3) + (i & 7)) % 2 === 0 ? 'light' : 'dark');
           if (selected === i) cls += ' sel';
           if (lastMove && (lastMove.from === i || lastMove.to === i)) cls += ' last';
           if (i === kingSq) cls += ' check';
           if (moveTargets[i]) cls += ' ' + moveTargets[i];
           el.className = cls;
-          var p = st.b[i];
-          // preserve labels
-          var labels = (i >= 56 ? '<span class="ch-file">' + 'abcdefgh'[i & 7] + '</span>' : '') + ((i & 7) === 0 ? '<span class="ch-rank">' + (8 - (i >> 3)) + '</span>' : '');
-          el.innerHTML = labels + pieceSvg(p);
+          el.setAttribute('data-sq', i);
+          var piece = st.b[i];
+          // 좌표 표기는 화면 위치(p) 기준: 파일은 맨 아래 줄, 랭크는 맨 왼쪽 열
+          var vr = Math.floor(p / 8), vc = p % 8;
+          var labels = (vr === 7 ? '<span class="ch-file">' + 'abcdefgh'[i & 7] + '</span>' : '') +
+            (vc === 0 ? '<span class="ch-rank">' + (8 - (i >> 3)) + '</span>' : '');
+          el.innerHTML = labels + pieceSvg(piece);
         }
         // turn box
         var iconP = st.t === 'w' ? 'K' : 'k';

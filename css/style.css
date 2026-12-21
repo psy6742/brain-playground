@@ -1577,3 +1577,36 @@ body.rush-page{background:
 .rush-car .car-num{display:flex; align-items:center; justify-content:center; width:100%; height:100%;}
 .rush-car.red .car-num{font-size:0;}
 .rush-car.red .car-num svg{width:auto; height:62%; max-width:82%; filter:drop-shadow(0 2px 2px rgba(70,0,0,.28));}
+
+/* =========================================================
+   v1.2 추가분 — 미로 알고리즘 · 짝 맞추기 시작 대기 ·
+   짝 잇기 4×4/5×5/6×6·이번 판 친구들 목록 · 체스 흑 회전
+   ========================================================= */
+/* 짝 맞추기: 시작 버튼 대기 → 미리보기 → 게임 */
+.mem-prev .mp-start{flex:none; height:26px; min-width:0; padding:0 12px; font-size:12.5px; border-radius:9px;
+  background:linear-gradient(180deg,#19a9cf,#0e93b8); box-shadow:0 2px 0 #086f8f; color:#fff; display:none;}
+.mem-prev .mp-start:active{transform:translateY(1px); box-shadow:none;}
+.mem-prev[data-phase="idle"]{justify-content:center; gap:12px; padding:0 14px;}
+.mem-prev[data-phase="idle"] .mp-label{font-size:14.5px;}
+.mem-prev[data-phase="idle"] .mp-bar,
+.mem-prev[data-phase="idle"] .mp-skip,
+.mem-prev[data-phase="preview"] .mp-start,
+.mem-prev[data-phase="done"] .mp-start{display:none;}
+.mem-prev[data-phase="idle"] .mp-start{display:inline-flex; align-items:center; justify-content:center;}
+
+/* 짝 잇기: 오른쪽 '이번 판 친구들' 미니 원형 이미지 목록 */
+.pair-page .pair-mons{display:flex; flex-direction:column; gap:3px; margin-top:6px;}
+.pair-page .mon-row{height:26px; gap:7px; padding:0 7px 0 4px; border-radius:10px; margin-top:0; background:#f6f9ee;}
+.pair-page .mon-ava{width:22px; height:22px; box-shadow:inset 0 0 0 2.2px var(--ring,#ffd23d);}
+.pair-page .mon-ava img{width:20px; height:20px; border-radius:50%; object-fit:contain;}
+.pair-page .mon-row b{font-size:13.5px; line-height:1;}
+.pair-page .mon-row .mon-state{font-size:10.5px; line-height:1;}
+.pair-page .mon-row.ok{background:#eef9f1;}
+.pair-page .mon-row.ok span{color:#128a52;}
+.pair-page .mon-row.todo{background:#fff7e0;}
+.pair-page .mon-row.todo span{color:#a86900;}
+.pair-page .mon-row.now{background:#fff1c7; box-shadow:inset 0 0 0 1.5px #ffd76a;}
+.pair-page .mon-row.now span{color:#a86900;}
+.pair-page [data-role="friendsCard"]{padding-top:9px; padding-bottom:9px;}
+.pair-page [data-role="friendsCard"] .p-label{margin-bottom:0;}
+.pair-page [data-role="friendsCard"] .tiny-note{margin-top:5px;}

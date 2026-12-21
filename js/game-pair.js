@@ -241,6 +241,7 @@
         }
         done = true;
         drag = null;
+        renderPaths();
         api.toast('판 전체를 가득 채웠어요! ⚡🎉', 1500);
         timers.push(setTimeout(function () { api.complete(); }, 450));
       }

@@ -1,9 +1,15 @@
-/* ⑩ 오목 — 고전 나무 바둑판 15×15, AI 쉬움/보통/어려움 + 2인용, 생각 시간, 무르기, 승/패/무 전적 */
+/* ⑩ 오목 — 고전 나무 바둑판 15×15, AI 쉬움/보통/어려움 + 2인용, 생각 시간, 무르기, 승/패/무 전적
+   v1.1: AI 대결 시 내 말(흑/백)을 고르고 시작 · 전통 규칙대로 흑 선공(내가 백이면 AI가 먼저)
+   AI 전 단계: 즉시 승리/방어, 열린 3목·4목 공격/방어를 놓치지 않고 엉뚱한 착수를 하지 않도록 평가·후보 선택 개선 */
 (function () {
   'use strict';
   var BP = window.BP;
   var N = 15, PITCH = 30, MARGIN = 15, VB = 450;
   var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+  // 패턴 점수
+  var S_WIN = 10000000, S_OPEN4 = 1000000, S_FOUR = 100000, S_OPEN3 = 20000, S_THREE = 2000;
+  var S_OPEN2 = 800, S_TWO = 150, S_OPEN1 = 20, S_ONE = 4;
 
   function inB(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
   function checkWin(b, r, c, p) {
@@ -17,8 +23,8 @@
     }
     return false;
   }
+  // (r,c)에 p를 놓는다고 가정했을 때 4방향의 [연속 개수, 열린 끝 수]
   function linesThrough(b, r, c, p) {
-    // [count, openEnds] for each direction if p placed at r,c
     var res = [];
     for (var d = 0; d < 4; d++) {
       var dr = DIRS[d][0], dc = DIRS[d][1], cnt = 1, open = 0;
@@ -35,77 +41,122 @@
     var total = 0, ls = linesThrough(b, r, c, p);
     for (var i = 0; i < ls.length; i++) {
       var cnt = ls[i][0], open = ls[i][1];
-      if (cnt >= 5) return 1000000;
-      if (cnt === 4) total += open === 2 ? 120000 : (open === 1 ? 12000 : 0);
-      else if (cnt === 3) total += open === 2 ? 9000 : (open === 1 ? 900 : 0);
-      else if (cnt === 2) total += open === 2 ? 350 : (open === 1 ? 70 : 0);
-      else if (cnt === 1) total += open === 2 ? 22 : (open === 1 ? 5 : 0);
+      if (cnt >= 5) return S_WIN;
+      if (cnt === 4) total += open === 2 ? S_OPEN4 : (open === 1 ? S_FOUR : 0);
+      else if (cnt === 3) total += open === 2 ? S_OPEN3 : (open === 1 ? S_THREE : 0);
+      else if (cnt === 2) total += open === 2 ? S_OPEN2 : (open === 1 ? S_TWO : 0);
+      else if (cnt === 1) total += open === 2 ? S_OPEN1 : (open === 1 ? S_ONE : 0);
     }
     return total;
   }
   function candidates(b) {
-    var seen = {}, out = [];
-    var any = false;
-    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (b[r][c]) any = true;
+    var out = [], any = false;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (b[r][c]) { any = true; break; }
     if (!any) return [{ r: 7, c: 7 }];
     for (r = 0; r < N; r++) for (c = 0; c < N; c++) {
       if (b[r][c]) continue;
       var near = false;
       for (var dr = -2; dr <= 2 && !near; dr++) for (var dc = -2; dc <= 2; dc++) {
-        if (inB(r + dr, c + dc) && b[r + dr][c + dc]) { near = true; break; }
+        if (!inB(r + dr, c + dc)) continue;
+        if (b[r + dr][c + dc]) { near = true; break; }
       }
-      if (near && !seen[r * N + c]) { seen[r * N + c] = 1; out.push({ r: r, c: c }); }
+      if (near) out.push({ r: r, c: c });
     }
     return out;
   }
+  function copyBoard(b) { return b.map(function (row) { return row.slice(); }); }
+
   function aiChoose(b, me, level) {
     var opp = me === 'X' ? 'O' : 'X';
     var cands = candidates(b);
     if (!cands.length) return null;
-    // immediate win
-    for (var i = 0; i < cands.length; i++) {
-      if (scorePoint(b, cands[i].r, cands[i].c, me) >= 1000000) return cands[i];
-    }
-    if (level === 'easy') {
-      if (Math.random() < 0.45) {
-        var best = null, bs = -1;
-        cands.forEach(function (q) { var s = scorePoint(b, q.r, q.c, me) + scorePoint(b, q.r, q.c, opp); if (s > bs) { bs = s; best = q; } });
-        if (best && Math.random() < 0.6) return best;
-      }
-      return BP.pick(cands, Math.random);
-    }
     var scored = cands.map(function (q) {
       var atk = scorePoint(b, q.r, q.c, me), def = scorePoint(b, q.r, q.c, opp);
-      return { r: q.r, c: q.c, atk: atk, def: def, s: atk + def * (level === 'hard' ? 1.08 : 0.92) };
+      return { r: q.r, c: q.c, atk: atk, def: def, total: atk + def };
     });
-    scored.sort(function (a, b2) { return b2.s - a.s; });
-    if (level === 'normal') {
-      var top = scored.slice(0, Math.min(3, scored.length));
-      return BP.pick(top, Math.random);
+
+    // 1) 내가 바로 이기는 수
+    var wins = scored.filter(function (x) { return x.atk >= S_WIN; });
+    if (wins.length) return { r: wins[0].r, c: wins[0].c };
+
+    // 2) 상대가 바로 이기는 수는 반드시 막는다
+    var blocks = scored.filter(function (x) { return x.def >= S_WIN; });
+    if (blocks.length) {
+      blocks.sort(function (a, b2) { return (b2.atk + b2.def * 0.5) - (a.atk + a.def * 0.5); });
+      return { r: blocks[0].r, c: blocks[0].c };
     }
-    // hard: block immediate threats first, then 2-ply check
-    var block = scored.filter(function (q) { return q.def >= 1000000; })[0];
-    if (block) return { r: block.r, c: block.c };
+
+    // 3) 내가 열린 4목(다음 수에 무조건 승리)을 만드는 수
+    var open4 = scored.filter(function (x) { return x.atk >= S_OPEN4; });
+    if (open4.length) {
+      open4.sort(function (a, b2) { return (b2.atk + b2.def) - (a.atk + a.def); });
+      return { r: open4[0].r, c: open4[0].c };
+    }
+
+    var defW = level === 'easy' ? 0.92 : (level === 'normal' ? 1.0 : 1.06);
+    scored.forEach(function (x) { x.total = x.atk + x.def * defW; });
+    scored.sort(function (a, b2) { return b2.total - a.total; });
+
+    // 4) 상대가 열린 4목을 만들 수 있는 자리(열린 3목의 양 끝 등)는 반드시 막는다
+    var open4Def = scored.filter(function (x) { return x.def >= S_OPEN4; });
+    if (open4Def.length) {
+      open4Def.sort(function (a, b2) { return (b2.atk + b2.def * defW) - (a.atk + a.def * defW); });
+      if (level === 'easy' && open4Def.length > 1 && Math.random() < 0.35) return pickOne(open4Def[1]);
+      if (level === 'normal' && open4Def.length > 1 && Math.random() < 0.15) return pickOne(open4Def[1]);
+      return pickOne(open4Def[0]);
+    }
+
+    // 5) 상대가 4목(한쪽 끝만 열린 4)을 만들 수 있는 자리도 놓치지 않는다
+    var fourDef = scored.filter(function (x) { return x.def >= S_FOUR; });
+    if (fourDef.length && scored[0].atk < S_FOUR) {
+      if (level === 'easy' && fourDef.length > 1 && Math.random() < 0.3) return pickOne(fourDef[1]);
+      return pickOne(fourDef[0]);
+    }
+
+    // 6) 난이도별 선택
+    if (level === 'easy') {
+      var pool = scored.slice(0, Math.min(3, scored.length)).filter(function (x) { return x.total >= scored[0].total * 0.55; });
+      if (!pool.length) pool = [scored[0]];
+      var r = Math.random();
+      var idx = r < 0.55 ? 0 : (r < 0.82 ? Math.min(1, pool.length - 1) : Math.min(2, pool.length - 1));
+      return pickOne(pool[idx]);
+    }
+    if (level === 'normal') {
+      if (scored.length > 1 && scored[1].total >= scored[0].total * 0.9 && Math.random() < 0.2) return pickOne(scored[1]);
+      return pickOne(scored[0]);
+    }
+
+    // 7) 어려움: 상위 8개를 2수 앞(상대 최선의 반격)까지 확인
     var tried = scored.slice(0, Math.min(8, scored.length));
-    var bestMove = null, bestScore = -1;
+    var best = null, bestVal = -Infinity;
     for (var t = 0; t < tried.length; t++) {
       var mv = tried[t];
-      var nb = b.map(function (row) { return row.slice(); });
+      var nb = copyBoard(b);
       nb[mv.r][mv.c] = me;
-      var oppBest = 0, opCands = candidates(nb);
-      for (var k = 0; k < Math.min(opCands.length, 40); k++) {
-        var q2 = opCands[k];
-        var sc = scorePoint(nb, q2.r, q2.c, opp) + 0.35 * scorePoint(nb, q2.r, q2.c, me);
-        if (sc > oppBest) oppBest = sc;
+      var oc = candidates(nb);
+      var oppBestAtk = 0, oppWin = false;
+      for (var k = 0; k < oc.length; k++) {
+        var q = oc[k];
+        var oa = scorePoint(nb, q.r, q.c, opp);
+        if (oa >= S_WIN) { oppWin = true; break; }
+        if (oa > oppBestAtk) oppBestAtk = oa;
       }
-      var val = mv.atk * 1.05 + mv.def * 1.0 - oppBest * 0.85;
-      if (val > bestScore) { bestScore = val; bestMove = mv; }
+      if (oppWin) continue; // 상대가 바로 이기는 수를 허용하는 수
+      var forcing = mv.atk >= S_FOUR; // 4목 이상을 만들면 상대는 막아야 한다
+      var val = mv.atk + mv.def * 1.05 - (forcing ? 0 : oppBestAtk * 0.85);
+      if (val > bestVal) { bestVal = val; best = mv; }
     }
-    return bestMove ? { r: bestMove.r, c: bestMove.c } : tried[0];
+    if (best) return pickOne(best);
+    return pickOne(tried[0] || scored[0]);
   }
+  function pickOne(x) { return x ? { r: x.r, c: x.c } : null; }
+  // 테스트용 (AI 판단 검증)
+  BP._omokAI = { choose: aiChoose, score: scorePoint, candidates: candidates, S: { WIN: S_WIN, OPEN4: S_OPEN4, FOUR: S_FOUR, OPEN3: S_OPEN3 } };
+
+  var STONES_SVG = '<svg class="stones-ic" viewBox="0 0 44 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f232c" stroke="#05070a" stroke-width="1.5"/><circle cx="9" cy="8" r="3" fill="#6f7585" opacity=".85"/><circle cx="31" cy="12" r="10" fill="#fff" stroke="#9aa4b8" stroke-width="1.5"/><circle cx="28" cy="8" r="3" fill="#e4e9f2"/></svg>';
 
   BP.register('omok', {
-    emoji: '🪵', title: '오목', theme: '고전 나무 바둑판', bodyClass: 'omok-page', kind: 'board',
+    emoji: STONES_SVG, title: '오목', theme: '고전 나무 바둑판', bodyClass: 'omok-page', kind: 'board',
     mount: function (stage, api) {
       stage.innerHTML =
         '<section class="ok-wrap"><div class="ok-board">' +
@@ -116,6 +167,11 @@
         '    <div class="turn-box" style="margin-top:8px"><span class="stone-ic black" data-role="turnIc"></span>' +
         '    <div class="turn-txt"><b data-role="turnTxt">내 차례</b><span data-role="turnSub">흑 · 나(사람)</span></div></div>' +
         '    <div style="margin-top:10px"><span class="turn-pill" data-bp-think>🕰 제한 없음</span></div></div>' +
+        '  <div class="p-card" data-role="sideCard"><div class="p-label">내 말 (AI 대결)</div>' +
+        '    <div class="seg side-seg" data-role="sideSeg">' +
+        '      <button type="button" class="seg-btn" data-side="X">⚫ 흑 <small>먼저</small></button>' +
+        '      <button type="button" class="seg-btn" data-side="O">⚪ 백 <small>AI 먼저</small></button>' +
+        '    </div><div class="tiny-note" data-role="sideNote"></div></div>' +
         api.recCard() +
         '  <div class="p-card"><div class="btn-row">' +
         '    <button type="button" class="btn ghost btn-sm" data-role="undo">↩ 무르기</button>' +
@@ -128,7 +184,11 @@
       var turnTxt = stage.querySelector('[data-role="turnTxt"]');
       var turnSub = stage.querySelector('[data-role="turnSub"]');
       var undoBtn = stage.querySelector('[data-role="undo"]');
+      var sideCard = stage.querySelector('[data-role="sideCard"]');
+      var sideSeg = stage.querySelector('[data-role="sideSeg"]');
+      var sideNote = stage.querySelector('[data-role="sideNote"]');
       var b = [], turn = 'X', over = false, history = [], aiTimer = null, lastMove = null, winCells = null, aiThinking = false;
+      var myColor = 'X', sideChosen = false;
 
       function emptyBoard() { var g = []; for (var r = 0; r < N; r++) { var row = []; for (var c = 0; c < N; c++) row.push(''); g.push(row); } return g; }
 
@@ -172,7 +232,30 @@
       }
 
       function isAIMode() { return api.mode !== '2p'; }
-      function humanTurn() { return !isAIMode() || turn === 'X'; }
+      function aiColor() { return myColor === 'X' ? 'O' : 'X'; }
+      function humanTurn() { return !isAIMode() || turn === myColor; }
+
+      function updateSideUI() {
+        sideCard.hidden = !isAIMode();
+        sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+          var on = btn.getAttribute('data-side') === myColor;
+          btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        sideNote.textContent = myColor === 'X' ? '흑 · 내가 먼저 둬요' : '백 · AI(흑)가 먼저 둬요';
+      }
+      function showSideChooser() {
+        api.overlay({
+          emoji: '🎯', title: '내 말을 골라요!', msg: '전통 규칙대로 흑이 먼저 둬요.\n백을 고르면 AI가 먼저 둬요.',
+          buttons: [
+            { label: '⚫ 흑 · 내가 먼저', cls: 'warm', fn: function () { chooseSide('X'); } },
+            { label: '⚪ 백 · AI 먼저', cls: 'ghost', fn: function () { chooseSide('O'); } }
+          ]
+        });
+      }
+      function chooseSide(c) {
+        myColor = (c === 'O') ? 'O' : 'X'; sideChosen = true;
+        updateSideUI(); newGame();
+      }
 
       function render() {
         drawStones();
@@ -182,32 +265,37 @@
           turnSub.textContent = winCells ? (winnerLabel() + ' 승리!') : '무승부!';
         } else if (isAIMode()) {
           turnTxt.textContent = humanTurn() ? '내 차례' : 'AI가 생각 중…';
-          turnSub.textContent = humanTurn() ? '흑 · 나(사람)' : '백 · AI ' + api.modeLabel(api.mode).replace('AI ', '');
+          var colLbl = turn === 'X' ? '흑' : '백';
+          turnSub.textContent = humanTurn() ? (colLbl + ' · 나(사람)') : (colLbl + ' · AI ' + api.modeLabel(api.mode).replace('AI ', ''));
         } else {
           turnTxt.textContent = turn === 'X' ? '흑 차례' : '백 차례';
           turnSub.textContent = '2인용 대결';
         }
         undoBtn.disabled = !history.length || aiThinking;
       }
-      function winnerLabel() { return api.mode === '2p' ? (turn === 'X' ? '흑' : '백') : (turn === 'X' ? '나' : 'AI'); }
+      function winnerLabel() {
+        if (api.mode === '2p') return turn === 'X' ? '흑' : '백';
+        return turn === myColor ? '나' : 'AI';
+      }
 
       function newGame() {
         if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
         api.stopThink();
         b = emptyBoard(); turn = 'X'; over = false; history = []; lastMove = null; winCells = null; aiThinking = false;
-        drawBoardBase(); render();
+        updateSideUI(); drawBoardBase(); render();
+        if (isAIMode() && !sideChosen) { showSideChooser(); return; }
         startTurn();
       }
 
       function startTurn() {
         if (over) return;
-        if (isAIMode() && turn === 'O') {
+        if (isAIMode() && turn === aiColor()) {
           api.stopThink(); aiThinking = true; render();
           aiTimer = setTimeout(function () {
             aiTimer = null; aiThinking = false;
             if (over) return;
-            var mv = aiChoose(b, 'O', api.mode);
-            if (mv) play(mv.r, mv.c, 'O');
+            var mv = aiChoose(b, aiColor(), api.mode);
+            if (mv) play(mv.r, mv.c, aiColor());
           }, 380);
         } else {
           render();
@@ -250,7 +338,7 @@
 
       function finish(winner) {
         var result;
-        if (isAIMode()) result = winner === 'X' ? 'w' : winner === 'O' ? 'l' : 'd';
+        if (isAIMode()) result = winner === myColor ? 'w' : winner === aiColor() ? 'l' : 'd';
         else result = winner === 'X' ? 'w' : winner === 'O' ? 'l' : 'd';
         api.record(result);
         var emoji = result === 'w' ? '🏆' : result === 'l' ? '💪' : '🤝';
@@ -283,22 +371,31 @@
         if (over || aiThinking || !history.length) return;
         api.stopThink();
         if (isAIMode()) {
-          // remove AI move (if last was AI) and human move
-          if (history.length && history[history.length - 1].p === 'O') history.pop();
-          if (history.length && history[history.length - 1].p === 'X') history.pop();
+          // 내 마지막 수(있으면)와 그 앞의 AI 수를 되돌린다
+          if (history.length && history[history.length - 1].p === myColor) history.pop();
+          if (history.length && history[history.length - 1].p === aiColor()) history.pop();
         } else {
           history.pop();
         }
         b = emptyBoard();
         history.forEach(function (m) { b[m.r][m.c] = m.p; });
         lastMove = history.length ? { r: history[history.length - 1].r, c: history[history.length - 1].c } : null;
-        winCells = null;
-        turn = 'X';
+        winCells = null; over = false;
+        turn = history.length ? (history[history.length - 1].p === 'X' ? 'O' : 'X') : 'X';
         if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+        aiThinking = false;
         render();
         startTurn();
       }
 
+      sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var c = btn.getAttribute('data-side');
+          if (!isAIMode()) return;
+          if (c === myColor && sideChosen) { newGame(); return; }
+          chooseSide(c);
+        });
+      });
       svg.addEventListener('click', onBoardClick);
       undoBtn.addEventListener('click', undo);
       stage.querySelector('[data-role="restart"]').addEventListener('click', function () {
@@ -306,6 +403,7 @@
       });
       api.on('mode', function () { newGame(); });
       api.on('think', function () { if (!over && humanTurn()) api.beginThink(function () { if (over) return; api.toast('⏰ 시간 초과!', 1200); var mv = aiChoose(b, turn, 'normal'); if (mv) play(mv.r, mv.c, turn); }); });
+      updateSideUI();
       return function () { if (aiTimer) clearTimeout(aiTimer); api.stopThink(); };
     }
   });

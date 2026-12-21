@@ -125,7 +125,7 @@
       tries++;
       if (swReady) { clearInterval(iv); return; }
       if (!window.caches || !caches.open) { if (tries > 40) clearInterval(iv); return; }
-      caches.open('bp-cache-v1').then(function (c) { return c.keys(); }).then(function (keys) {
+      caches.open('bp-cache-v2').then(function (c) { return c.keys(); }).then(function (keys) {
         var hasCore = keys.some(function (r) { return /poke-sprites\.js$/.test(r.url); }) && keys.some(function (r) { return /sw\.js$|index\.html\/?$/.test(r.url); });
         if (keys.length >= 24 && hasCore) { markReady(); clearInterval(iv); }
       }).catch(function () { }).then(function () { if (!navigator.serviceWorker.controller && tries > 20) { /* wait */ } });
@@ -194,6 +194,37 @@
         location.hash = href;
       });
     });
+    var resetBtn = $('[data-role="resetAll"]', app);
+    if (resetBtn) resetBtn.addEventListener('click', showResetConfirm);
+  }
+
+  /* ---------- 전체 기록 초기화 (오늘 놀이 시간 + 12종 진행률·전적) ---------- */
+  function showResetConfirm() {
+    var old = $('.bp-overlay.home-overlay', app);
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.className = 'bp-overlay home-overlay';
+    ov.innerHTML = '<div class="bp-modal pop">' +
+      '<div class="bp-emoji">🧹</div>' +
+      '<h2>전체 기록을 초기화할까요?</h2>' +
+      '<p>오늘 놀이 시간과 12종 게임의 진행률·전적을 모두 지워요.\n되돌릴 수 없어요!</p>' +
+      '<div class="btn-row">' +
+      '  <button type="button" class="btn warm" data-reset-yes="1">모두 지우기</button>' +
+      '  <button type="button" class="btn ghost" data-reset-no="1">취소</button>' +
+      '</div></div>';
+    app.appendChild(ov);
+    $('[data-reset-yes]', ov).addEventListener('click', function () { ov.remove(); resetAll(); });
+    $('[data-reset-no]', ov).addEventListener('click', function () { ov.remove(); });
+  }
+  function resetAll() {
+    state = defaultState();
+    try { localStorage.removeItem(K_STATE); } catch (e) { }
+    saveState();
+    try { localStorage.removeItem(K_TODAY); } catch (e) { }
+    today = { todayISO: todayISO(), ms: 0 };
+    saveToday();
+    if (!currentRoute() || !GAMES[currentRoute()]) { renderHome(); }
+    else { refreshTodayChip(); }
   }
 
   /* play time ticking while inside a game & page visible */
@@ -542,6 +573,7 @@
     today: function () { ensureTodayFresh(); return today; },
     fmtToday: fmtToday, refreshTodayChip: refreshTodayChip, saveToday: saveToday,
     goHome: function () { location.hash = '#/'; },
+    resetAll: resetAll,
     _debugOpen: function (id) { location.hash = '#/' + id; }
   };
 })();

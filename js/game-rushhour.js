@@ -4,6 +4,18 @@
   var BP = window.BP;
   var COLORS = ['#2f7de1', '#2fa85a', '#f2b100', '#8e5cf0', '#f07c1e', '#12a6a6', '#e0488a', '#4b5fc9', '#7ac943', '#ff8a5c', '#5c9bff', '#b78cff'];
   var SIZE = 6;
+  // 빨간 차: 오른쪽 출구(→)를 향하는 자동차 그림 (앞유리·헤드라이트가 오른쪽)
+  var RED_CAR_SVG = '<svg class="red-car-svg" viewBox="0 0 80 40" aria-hidden="true">' +
+    '<path d="M4 31 V22 Q4 17 10 16 L22 14 L31 5 Q34 2 39 2 H51 Q57 2 60 6 L65 14 L72 16 Q77 18 77 24 V31 Z" fill="#fff7f5" stroke="#7f1d1d" stroke-width="2.6" stroke-linejoin="round"/>' +
+    '<path d="M35 13 L41 5.5 Q43 4 46 4 H50 Q54 4 56 7 L60 13 Z" fill="#9ad8ff" stroke="#7f1d1d" stroke-width="2"/>' +
+    '<rect x="24" y="14" width="8" height="8" rx="1.5" fill="#9ad8ff" stroke="#7f1d1d" stroke-width="2"/>' +
+    '<path d="M64 15 L70 17" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round"/>' +
+    '<circle cx="21" cy="31" r="6.2" fill="#2c2f45" stroke="#fff" stroke-width="2.2"/>' +
+    '<circle cx="61" cy="31" r="6.2" fill="#2c2f45" stroke="#fff" stroke-width="2.2"/>' +
+    '<circle cx="21" cy="31" r="2.2" fill="#aab4c8"/><circle cx="61" cy="31" r="2.2" fill="#aab4c8"/>' +
+    '<circle cx="74.5" cy="21" r="2.6" fill="#ffe066" stroke="#b45309" stroke-width="1"/>' +
+    '<path d="M78 26 h-5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>' +
+    '</svg>';
 
   function occupancy(cars, skip) {
     var occ = [];
@@ -86,7 +98,7 @@
           var s = carStyle(car);
           var cls = 'rush-car' + (i === 0 ? ' red' : '') + (car.dir === 1 ? ' vert' : '');
           var color = i === 0 ? '' : 'background:linear-gradient(160deg,' + COLORS[(i - 1) % COLORS.length] + ',' + COLORS[(i - 1) % COLORS.length] + 'cc 65%,#00000033 140%);';
-          html += '<div class="' + cls + '" data-i="' + i + '" style="left:' + s.left + ';top:' + s.top + ';width:' + s.width + ';height:' + s.height + ';' + color + '">' + (i === 0 ? '<span class="car-num">🚗</span>' : '') + '</div>';
+          html += '<div class="' + cls + '" data-i="' + i + '" style="left:' + s.left + ';top:' + s.top + ';width:' + s.width + ';height:' + s.height + ';' + color + '">' + (i === 0 ? '<span class="car-num">' + RED_CAR_SVG + '</span>' : '') + '</div>';
         });
         carsEl.innerHTML = html;
         carsEl.querySelectorAll('.rush-car').forEach(function (el) {

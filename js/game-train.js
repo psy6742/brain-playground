@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var BP = window.BP;
-  var SIZES = { easy: 5, normal: 7, hard: 9 };
+  var SIZES = { easy: 4, normal: 5, hard: 6 };
   var N = 1, E = 2, S = 4, W = 8;
   var DIR = { 1: [-1, 0], 2: [0, 1], 4: [1, 0], 8: [0, -1] };
   var OPP = { 1: 4, 4: 1, 2: 8, 8: 2 };
@@ -126,17 +126,33 @@
     return '<svg viewBox="0 0 100 100"><path d="M50 0 Q50 50 100 50" fill="none" stroke="#ecd3a8" stroke-width="32"/><path d="M50 0 Q50 50 100 50" fill="none" stroke="#6f7f95" stroke-width="20"/><path d="M50 0 Q50 50 100 50" fill="none" stroke="#b98a56" stroke-width="6" stroke-dasharray="4 10"/><path d="M50 0 Q50 50 100 50" fill="none" stroke="#dbe4f0" stroke-width="2.6"/></svg>';
   }
   function stationSvg() {
-    // base points right
-    return '<svg viewBox="0 0 100 100"><rect x="6" y="34" width="56" height="40" rx="8" fill="#ffd166" stroke="#c98a1a" stroke-width="3"/><path d="M2 36 L34 14 L66 36Z" fill="#ff8a5c" stroke="#c25a2a" stroke-width="3"/><rect x="26" y="50" width="18" height="24" rx="3" fill="#8a5a2b"/><rect x="10" y="44" width="12" height="12" rx="3" fill="#7be7ff"/><path d="M34 14 V4 l14 4 l-14 4" fill="#e2574c" stroke="#a33a30" stroke-width="2"/><rect x="62" y="60" width="34" height="8" rx="3" fill="#c9b48f"/><path d="M64 80 H94" stroke="#6f7f95" stroke-width="7"/></svg>';
+    // 기본 방향: 출발역 집에서 선로가 오른쪽(→)으로 나간다. (rotate 90 = 아래(↓))
+    return '<svg viewBox="0 0 100 100">' +
+      '<rect x="52" y="42" width="48" height="16" fill="#ecd3a8"/>' +
+      '<g stroke="#6f7f95" stroke-width="5"><line x1="54" y1="46" x2="100" y2="46"/><line x1="54" y1="54" x2="100" y2="54"/></g>' +
+      '<g stroke="#b98a56" stroke-width="4"><line x1="64" y1="39" x2="64" y2="61"/><line x1="78" y1="39" x2="78" y2="61"/><line x1="92" y1="39" x2="92" y2="61"/></g>' +
+      '<rect x="6" y="24" width="48" height="52" rx="8" fill="#ffd166" stroke="#c98a1a" stroke-width="3"/>' +
+      '<path d="M2 28 L30 6 L58 28Z" fill="#ff8a5c" stroke="#c25a2a" stroke-width="3" stroke-linejoin="round"/>' +
+      '<rect x="14" y="36" width="12" height="12" rx="3" fill="#7be7ff" stroke="#3a8fb0" stroke-width="1.5"/>' +
+      '<rect x="32" y="52" width="14" height="24" rx="3" fill="#8a5a2b"/>' +
+      '<circle cx="43" cy="64" r="1.8" fill="#ffe066"/>' +
+      '<path d="M62 26 h16 m-6 -6 l6 6 -6 6" stroke="#e2574c" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
   }
   function tunnelSvg() {
-    // base opening points LEFT
-    return '<svg viewBox="0 0 100 100"><path d="M18 82 V46 C18 20 78 20 78 46 V82Z" fill="#b98a6a" stroke="#8a5a2b" stroke-width="3"/><path d="M30 82 V50 C30 32 66 32 66 50 V82Z" fill="#2a3550"/><path d="M22 84 H96" stroke="#6f7f95" stroke-width="7"/><circle cx="62" cy="40" r="5" fill="#ffd84d"/><circle cx="72" cy="52" r="4" fill="#ffd84d" opacity=".7"/></svg>';
+    // 기본 방향: 터널 입구가 왼쪽(←)을 향한다. 주의: rotate(90deg)=위(↑)쪽으로 회전
+    return '<svg viewBox="0 0 100 100">' +
+      '<g stroke="#6f7f95" stroke-width="6"><line x1="0" y1="45" x2="52" y2="45"/><line x1="0" y1="55" x2="52" y2="55"/></g>' +
+      '<g stroke="#b98a56" stroke-width="4"><line x1="10" y1="38" x2="10" y2="62"/><line x1="24" y1="38" x2="24" y2="62"/><line x1="38" y1="38" x2="38" y2="62"/></g>' +
+      '<path d="M46 86 V46 C46 14 96 14 96 46 V86Z" fill="#b98a6a" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M46 86 V50 C46 32 68 32 68 50 V86Z" fill="#2a3550"/>' +
+      '<circle cx="76" cy="42" r="4.4" fill="#ffd84d"/><circle cx="86" cy="54" r="3.2" fill="#ffd84d" opacity=".7"/>' +
+      '</svg>';
   }
 
   BP.register('train', {
     emoji: '🚂', title: '길 이어주기', theme: '기차 선로', bodyClass: 'train-page', kind: 'puzzle', timeLimit: 100,
-    diffShort: { easy: '5×5', normal: '7×7', hard: '9×9' },
+    diffShort: { easy: '4×4', normal: '5×5', hard: '6×6' },
     mount: function (stage, api) {
       stage.innerHTML =
         '<section class="tr-wrap"><div class="tr-board"><div class="tr-grid" data-role="grid"></div></div></section>' +
@@ -149,19 +165,19 @@
 
       var grid = stage.querySelector('[data-role="grid"]');
       var noteEl = stage.querySelector('[data-role="note"]');
-      var n = 5, tiles = [], cellEls = [], done = false, timers = [];
+      var n = 4, tiles = [], cellEls = [], done = false, timers = [];
 
       function dirRotStation(m) { return m === E ? 0 : m === S ? 1 : m === W ? 2 : 3; }
       function dirRotTunnel(m) { return m === W ? 0 : m === N ? 1 : m === E ? 2 : 3; }
 
       function load(diff, idx) {
         timers.forEach(clearTimeout); timers = [];
-        n = SIZES[diff] || 5;
+        n = SIZES[diff] || 4;
         var b = genBoard(n, BP.rngFor('train', diff, idx));
         tiles = b.tiles; done = false;
         grid.style.gridTemplateColumns = 'repeat(' + n + ',1fr)';
         grid.style.gridTemplateRows = 'repeat(' + n + ',1fr)';
-        grid.style.gap = n >= 9 ? '5px' : (n >= 7 ? '6px' : '8px');
+        grid.style.gap = n <= 4 ? '10px' : (n === 5 ? '8px' : '6px');
         var html = '';
         for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
           var t = tiles[r][c];

@@ -1,6 +1,6 @@
 /* 두뇌 팡팡 놀이터 — Service Worker (100% 오프라인 PWA)
    install 단계에서 HTML·CSS·JS·폰트·포켓몬 100종 스프라이트·아이콘을 전부 pre-cache */
-var CACHE = 'bp-cache-v1';
+var CACHE = 'bp-cache-v2';
 var PRECACHE = [
   './',
   'index.html',
@@ -25,6 +25,7 @@ var PRECACHE = [
   'js/game-memory.js',
   'js/game-spot.js',
   'js/game-train.js',
+  'js/pair-levels.js',
   'js/game-pair.js',
   'js/game-odd.js',
   'js/game-pattern.js',

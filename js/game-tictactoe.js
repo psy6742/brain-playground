@@ -1,4 +1,5 @@
-/* ⑨ 틱택토 — 오프라인 AI 쉬움/보통/어려움 + 2인용, 생각 시간, 승/패/무 전적 */
+/* ⑨ 틱택토 — 오프라인 AI 쉬움/보통/어려움 + 2인용, 생각 시간, 승/패/무 전적
+   v1.1: AI 대결 시 내 말(X/O)을 고르고 시작 · 전통 규칙대로 X 선공(내가 O면 AI가 먼저) */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -60,6 +61,11 @@
         '    <div class="turn-box" style="margin-top:8px"><span class="stone-ic" data-role="turnIc" style="display:flex;align-items:center;justify-content:center;background:#fff;padding:4px"></span>' +
         '    <div class="turn-txt"><b data-role="turnTxt">내 차례</b><span data-role="turnSub">X · 나</span></div></div>' +
         '    <div style="margin-top:10px"><span class="turn-pill" data-bp-think>🕰 제한 없음</span></div></div>' +
+        '  <div class="p-card" data-role="sideCard"><div class="p-label">내 말 (AI 대결)</div>' +
+        '    <div class="seg side-seg" data-role="sideSeg">' +
+        '      <button type="button" class="seg-btn" data-side="X">X <small>먼저</small></button>' +
+        '      <button type="button" class="seg-btn" data-side="O">O <small>AI 먼저</small></button>' +
+        '    </div><div class="tiny-note" data-role="sideNote"></div></div>' +
         api.recCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 새 게임</button></div></div>' +
         '</aside>';
@@ -68,7 +74,11 @@
       var turnIc = stage.querySelector('[data-role="turnIc"]');
       var turnTxt = stage.querySelector('[data-role="turnTxt"]');
       var turnSub = stage.querySelector('[data-role="turnSub"]');
-      var board = new Array(9).fill(''), turn = 'X', over = false, winLine = null, aiTimer = null, aiThinking = false, started = false;
+      var sideCard = stage.querySelector('[data-role="sideCard"]');
+      var sideSeg = stage.querySelector('[data-role="sideSeg"]');
+      var sideNote = stage.querySelector('[data-role="sideNote"]');
+      var board = new Array(9).fill(''), turn = 'X', over = false, winLine = null, aiTimer = null, aiThinking = false;
+      var myMark = 'X', sideChosen = false;
 
       for (var i = 0; i < 9; i++) {
         var b = document.createElement('button');
@@ -78,8 +88,31 @@
       }
 
       function isAIMode() { return api.mode !== '2p'; }
-      function aiMark() { return 'O'; }
-      function humanTurn() { return !isAIMode() || turn === 'X'; }
+      function aiMark() { return myMark === 'X' ? 'O' : 'X'; }
+      function humanTurn() { return !isAIMode() || turn === myMark; }
+
+      function updateSideUI() {
+        sideCard.hidden = !isAIMode();
+        sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+          var on = btn.getAttribute('data-side') === myMark;
+          btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        sideNote.textContent = myMark === 'X' ? 'X · 내가 먼저 둬요' : 'O · AI(X)가 먼저 둬요';
+      }
+
+      function showSideChooser() {
+        api.overlay({
+          emoji: '🎯', title: '내 말을 골라요!', msg: '전통 규칙대로 X가 먼저 둬요.\nO를 고르면 AI가 먼저 둬요.',
+          buttons: [
+            { label: 'X · 내가 먼저', cls: 'warm', fn: function () { chooseSide('X'); } },
+            { label: 'O · AI 먼저', cls: 'ghost', fn: function () { chooseSide('O'); } }
+          ]
+        });
+      }
+      function chooseSide(m) {
+        myMark = (m === 'O') ? 'O' : 'X'; sideChosen = true;
+        updateSideUI(); newGame();
+      }
 
       function render() {
         var cells = gridEl.querySelectorAll('.ttt-cell');
@@ -97,7 +130,7 @@
         } else {
           if (isAIMode()) {
             turnTxt.textContent = humanTurn() ? '내 차례' : 'AI가 생각 중…';
-            turnSub.textContent = humanTurn() ? 'X · 나(사람)' : 'O · AI ' + api.modeLabel(api.mode).replace('AI ', '');
+            turnSub.textContent = turn + ' · ' + (humanTurn() ? '나(사람)' : 'AI ' + api.modeLabel(api.mode).replace('AI ', ''));
           } else {
             turnTxt.textContent = turn === 'X' ? 'X 차례' : 'O 차례';
             turnSub.textContent = '2인용 대결';
@@ -105,14 +138,22 @@
         }
       }
       function winnerText() {
-        if (api.mode === '2p') return winLine ? board[winLine[0]] : '';
-        return board[winLine[0]] === 'X' ? '나' : 'AI';
+        if (!winLine) return '';
+        var w = board[winLine[0]];
+        if (api.mode === '2p') return w;
+        return w === myMark ? '나' : 'AI';
       }
 
       function newGame() {
         if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
         api.stopThink();
+        updateSideUI();
         board = new Array(9).fill(''); turn = 'X'; over = false; winLine = null; aiThinking = false;
+        if (isAIMode() && !sideChosen) {
+          render();
+          showSideChooser();
+          return;
+        }
         render();
         startTurn();
       }
@@ -126,11 +167,12 @@
             if (over) return;
             var idx = aiPick();
             if (idx < 0) return;
-            play(idx, 'O');
+            play(idx, aiMark());
           }, 420);
         } else {
           render();
           api.beginThink(function () {
+            if (over) return;
             api.toast('⏰ 생각 시간이 끝나서 대신 놓았어요!', 1500);
             var e = empties(board);
             if (!e.length) return;
@@ -142,16 +184,16 @@
       function aiPick() {
         var e = empties(board);
         if (!e.length) return -1;
+        var me = aiMark();
         if (api.mode === 'easy') {
-          // 가끔만 이기거나 막아요
-          if (Math.random() < 0.35) return bestMove(board.slice(), 'O');
+          if (Math.random() < 0.45) return bestMove(board.slice(), me);
           return BP.pick(e, Math.random);
         }
         if (api.mode === 'normal') {
-          if (Math.random() < 0.85) return bestMove(board.slice(), 'O');
+          if (Math.random() < 0.85) return bestMove(board.slice(), me);
           return BP.pick(e, Math.random);
         }
-        return bestMove(board.slice(), 'O');
+        return bestMove(board.slice(), me);
       }
 
       function play(i, p) {
@@ -159,7 +201,7 @@
         api.stopThink();
         board[i] = p;
         var w = winnerOf(board);
-        if (w) { winLine = w.line; over = true; render(); finish(w.w); return; }
+        if (w) { winLine = w.line; over = true; turn = p; render(); finish(w.w); return; }
         if (!empties(board).length) { over = true; render(); finish(null); return; }
         turn = p === 'X' ? 'O' : 'X';
         render();
@@ -168,7 +210,7 @@
 
       function finish(winner) {
         var result;
-        if (isAIMode()) result = winner === 'X' ? 'w' : winner === 'O' ? 'l' : 'd';
+        if (isAIMode()) result = winner === myMark ? 'w' : winner === aiMark() ? 'l' : 'd';
         else result = winner === 'X' ? 'w' : winner === 'O' ? 'l' : 'd';
         api.record(result);
         var emoji = result === 'w' ? '🏆' : result === 'l' ? '💪' : '🤝';
@@ -190,9 +232,21 @@
         play(i, turn);
       }
 
+      sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-side');
+          if (!isAIMode()) return;
+          if (m === myMark && sideChosen) { newGame(); return; }
+          chooseSide(m);
+        });
+      });
+
       api.on('mode', function () { newGame(); });
       api.on('think', function () { if (!over && humanTurn()) api.beginThink(function () { api.toast('⏰ 시간 초과!', 1200); var e = empties(board); if (e.length) play(BP.pick(e, Math.random), turn); }); });
-      stage.querySelector('[data-role="restart"]').addEventListener('click', function () { api.overlay({ emoji: '🔄', title: '새 게임을 시작할까요?', msg: '', buttons: [{ label: '새 게임', cls: 'warm', fn: newGame }, { label: '취소', cls: 'ghost', fn: function () { } }] }); });
+      stage.querySelector('[data-role="restart"]').addEventListener('click', function () {
+        api.overlay({ emoji: '🔄', title: '새 게임을 시작할까요?', msg: '', buttons: [{ label: '새 게임', cls: 'warm', fn: newGame }, { label: '취소', cls: 'ghost', fn: function () { } }] });
+      });
+      updateSideUI();
       return function () { if (aiTimer) clearTimeout(aiTimer); api.stopThink(); };
     }
   });

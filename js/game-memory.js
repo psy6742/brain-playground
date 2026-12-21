@@ -7,6 +7,7 @@
     normal: { cols: 6, rows: 4, pairs: 12, cls: 'lv-6x4', board: 'wide' },
     hard: { cols: 6, rows: 6, pairs: 18, cls: 'lv-6x6', board: 'sq6' }
   };
+  var PREVIEW = { easy: 10, normal: 15, hard: 20 };
 
   var SPR = [
     { n: '고래', c: '#3d8bfd', svg: '<path d="M14 56 C15 34 40 24 62 31 C76 35 82 46 79 57 C76 70 58 75 40 72 C25 70 14 64 14 56Z" fill="#2f7de1"/><path d="M18 62 C27 72 50 76 72 69 C67 79 44 84 30 78 C23 75 19 69 18 62Z" fill="#cfeaff"/><path d="M77 44 C86 34 94 30 99 29 C94 38 93 45 97 52 C88 54 82 52 77 53Z" fill="#2f7de1"/><circle cx="32" cy="50" r="3.4" fill="#0e2a55"/><circle cx="31" cy="48.8" r="1.2" fill="#fff"/><path d="M25 59 Q32 63 39 60" stroke="#0e2a55" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="43" cy="56" r="3.4" fill="#ff9db5" opacity=".65"/><path d="M43 24 q-5 -8 -10 -6 M43 24 q0 -10 0 -12 M43 24 q5 -8 10 -6" stroke="#a6f2ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>' },
@@ -38,9 +39,13 @@
       stage.innerHTML =
         '<div class="ocean-bg"><div class="ray" style="left:12%"></div><div class="ray" style="left:42%"></div><div class="ray" style="left:72%"></div>' +
         '<div class="bub" style="left:8%;top:60%;width:26px;height:26px"></div><div class="bub" style="left:88%;top:30%;width:18px;height:18px"></div><div class="bub" style="left:70%;top:78%;width:22px;height:22px"></div></div>' +
-        '<section class="mem-wrap"><div class="mem-board" data-role="board"><div class="mem-grid" data-role="grid"></div></div></section>' +
+        '<section class="mem-wrap">' +
+        '  <div class="mem-prev" data-role="prev"><span class="mp-label" data-role="pvLabel">👀 미리보기 <b data-role="pvSec">10</b>초</span>' +
+        '    <span class="mp-bar"><i data-role="pvBar" style="width:100%"></i></span>' +
+        '    <button type="button" class="btn btn-sm mp-skip" data-role="pvSkip">바로 시작 ▶</button></div>' +
+        '  <div class="mem-board" data-role="board"><div class="mem-grid" data-role="grid"></div></div></section>' +
         '<aside class="panel">' +
-        '  <div class="p-card"><div class="p-title">🐳 같은 바다 친구를 짝지어요!</div><p class="p-text">카드를 눌러 뒤집고, <b>같은 그림 두 장</b>을 찾으면 짝이 돼요. 모든 짝을 맞추면 클리어!</p></div>' +
+        '  <div class="p-card"><div class="p-title">🐳 같은 바다 친구를 짝지어요!</div><p class="p-text">시작 전 <b>미리보기</b> 동안 카드 앞면을 외우고, 카드를 눌러 뒤집어 <b>같은 그림 두 장</b>을 짝지어요. 모든 짝을 맞추면 클리어!</p></div>' +
         '  <div class="p-card"><div class="mem-stats"><div class="mem-stat"><b data-role="found">0</b><span>찾은 짝</span></div><div class="mem-stat"><b data-role="moves">0</b><span>뒤집은 횟수</span></div></div></div>' +
         api.progressCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 다시 하기</button></div></div>' +
@@ -50,7 +55,12 @@
       var gridEl = stage.querySelector('[data-role="grid"]');
       var foundEl = stage.querySelector('[data-role="found"]');
       var movesEl = stage.querySelector('[data-role="moves"]');
+      var prevEl = stage.querySelector('[data-role="prev"]');
+      var pvBar = stage.querySelector('[data-role="pvBar"]');
+      var pvLabel = stage.querySelector('[data-role="pvLabel"]');
+      var pvSkip = stage.querySelector('[data-role="pvSkip"]');
       var LV = null, deck = [], cards = [], first = -1, lock = false, matched = 0, moves = 0, done = false, timers = [];
+      var previewing = false, pvTimer = null, pvStart = 0, pvDur = 0;
 
       function waveSvg() { return '<svg class="wave" viewBox="0 0 64 64"><path d="M6 24 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round"/><path d="M6 36 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round" opacity=".7"/><path d="M6 48 q8 -8 16 0 t16 0 t16 0" fill="none" stroke="#bdf3ff" stroke-width="4" stroke-linecap="round" opacity=".45"/></svg>'; }
       function checkSvg() { return '<svg viewBox="0 0 24 24"><path d="M5 13 l5 5 L19 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
@@ -58,6 +68,7 @@
       function load(diff, idx) {
         LV = LEVELS[diff] || LEVELS.easy;
         timers.forEach(clearTimeout); timers = [];
+        stopPreview();
         var rng = BP.rngFor('memory', diff, idx);
         var picks = BP.shuffle(SPR.map(function (_, i) { return i; }), rng).slice(0, LV.pairs);
         deck = BP.shuffle(picks.concat(picks), rng);
@@ -75,7 +86,42 @@
         gridEl.querySelectorAll('.mcard').forEach(function (el) {
           el.addEventListener('click', function () { onCard(+el.getAttribute('data-i')); });
         });
+        beginPreview(diff);
+        renderAllCards();
         updateStats();
+      }
+
+      function beginPreview(diff) {
+        var sec = PREVIEW[diff] || 10;
+        pvDur = sec * 1000; pvStart = Date.now(); previewing = true;
+        prevEl.classList.remove('done');
+        pvLabel.innerHTML = '👀 미리보기 <b data-role="pvSec">' + sec + '</b>초';
+        pvBar.style.width = '100%';
+        pvTimer = setInterval(tickPreview, 100);
+      }
+      function tickPreview() {
+        if (!previewing) return;
+        var left = Math.max(0, pvDur - (Date.now() - pvStart));
+        pvBar.style.width = ((left / pvDur) * 100).toFixed(2) + '%';
+        var secEl = prevEl.querySelector('[data-role="pvSec"]');
+        if (secEl) secEl.textContent = Math.ceil(left / 1000);
+        if (left <= 0) endPreview();
+      }
+      function stopPreview() {
+        if (pvTimer) { clearInterval(pvTimer); pvTimer = null; }
+        previewing = false;
+      }
+      function endPreview() {
+        if (!previewing) return;
+        stopPreview();
+        prevEl.classList.add('done');
+        pvLabel.textContent = '🎮 카드를 뒤집어 같은 짝을 찾아요!';
+        renderAllCards();
+        // 실제 게임 시간 제한은 미리보기가 끝난 뒤부터 시작
+        if (api.timerOn && api._resetTimer) api._resetTimer();
+      }
+      function renderAllCards() {
+        for (var i = 0; i < cards.length; i++) renderCard(i);
       }
 
       function updateStats() { foundEl.textContent = matched + ' / ' + LV.pairs; movesEl.textContent = moves; }
@@ -88,6 +134,10 @@
           el.className = 'mcard face matched';
           el.style.setProperty('--cc', sp.c);
           el.innerHTML = '<svg class="ic" viewBox="0 0 100 100">' + sp.svg + '</svg><span class="cname">' + sp.n + '</span><span class="chk">' + checkSvg() + '</span>';
+        } else if (previewing) {
+          el.className = 'mcard face preview';
+          el.style.setProperty('--cc', sp.c);
+          el.innerHTML = '<svg class="ic" viewBox="0 0 100 100">' + sp.svg + '</svg><span class="cname">' + sp.n + '</span>';
         } else if (c.up) {
           el.className = 'mcard face flipped';
           el.style.setProperty('--cc', sp.c);
@@ -100,7 +150,7 @@
       }
 
       function onCard(i) {
-        if (lock || done || cards[i].up || cards[i].matched) return;
+        if (previewing || lock || done || cards[i].up || cards[i].matched) return;
         cards[i].up = true; renderCard(i);
         if (first < 0) { first = i; return; }
         moves++;
@@ -122,9 +172,10 @@
         updateStats();
       }
 
+      pvSkip.addEventListener('click', function () { endPreview(); });
       stage.querySelector('[data-role="restart"]').addEventListener('click', function () { api.restart(); });
       api.on('load', load);
-      return function () { timers.forEach(clearTimeout); };
+      return function () { timers.forEach(clearTimeout); stopPreview(); };
     }
   });
 })();

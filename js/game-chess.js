@@ -33,6 +33,11 @@
         '    <div class="turn-box" style="margin-top:8px"><span class="stone-ic" data-role="turnIc" style="display:flex;align-items:center;justify-content:center;background:#fff;padding:3px"></span>' +
         '    <div class="turn-txt"><b data-role="turnTxt">내 차례</b><span data-role="turnSub">백 · 나(사람)</span></div></div>' +
         '    <div style="margin-top:10px; display:flex; gap:6px; align-items:center; flex-wrap:wrap"><span class="turn-pill" data-bp-think>🕰 제한 없음</span><span class="turn-pill" data-role="statusMsg">정상</span></div></div>' +
+        '  <div class="p-card" data-role="sideCard"><div class="p-label">내 말 (AI 대결)</div>' +
+        '    <div class="seg side-seg" data-role="sideSeg">' +
+        '      <button type="button" class="seg-btn" data-side="w">♔ 백 <small>먼저</small></button>' +
+        '      <button type="button" class="seg-btn" data-side="b">♚ 흑 <small>AI 먼저</small></button>' +
+        '    </div><div class="tiny-note" data-role="sideNote"></div></div>' +
         api.recCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 새 게임</button></div>' +
         '    <div class="tiny-note" style="white-space:normal; line-height:1.4">말을 누르면 움직일 수 있는 칸이 점으로 보여요. 합법 수만 움직여요.</div></div>' +
@@ -43,7 +48,11 @@
       var turnTxt = stage.querySelector('[data-role="turnTxt"]');
       var turnSub = stage.querySelector('[data-role="turnSub"]');
       var statusMsg = stage.querySelector('[data-role="statusMsg"]');
+      var sideCard = stage.querySelector('[data-role="sideCard"]');
+      var sideSeg = stage.querySelector('[data-role="sideSeg"]');
+      var sideNote = stage.querySelector('[data-role="sideNote"]');
       var st = null, keys = [], legal = [], selected = null, over = false, lastMove = null, aiTimer = null, aiThinking = false, promoMoves = null;
+      var myColor = 'w', sideChosen = false;
 
       // build 64 squares
       for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
@@ -58,7 +67,30 @@
       }
 
       function isAIMode() { return api.mode !== '2p'; }
-      function humanTurn() { return !isAIMode() || st.t === 'w'; }
+      function aiColor() { return myColor === 'w' ? 'b' : 'w'; }
+      function humanTurn() { return !isAIMode() || st.t === myColor; }
+
+      function updateSideUI() {
+        sideCard.hidden = !isAIMode();
+        sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+          var on = btn.getAttribute('data-side') === myColor;
+          btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        sideNote.textContent = myColor === 'w' ? '백(흰색) · 내가 먼저 둬요' : '흑(검은색) · AI가 먼저 둬요';
+      }
+      function showSideChooser() {
+        api.overlay({
+          emoji: '🎯', title: '내 말을 골라요!', msg: '전통 규칙대로 백(흰색)이 먼저 둬요.\n흑을 고르면 AI가 먼저 둬요.',
+          buttons: [
+            { label: '♔ 백 · 내가 먼저', cls: 'warm', fn: function () { chooseSide('w'); } },
+            { label: '♚ 흑 · AI 먼저', cls: 'ghost', fn: function () { chooseSide('b'); } }
+          ]
+        });
+      }
+      function chooseSide(c) {
+        myColor = (c === 'b') ? 'b' : 'w'; sideChosen = true;
+        updateSideUI(); newGame();
+      }
 
       function refreshLegal() { legal = CHESS.genLegal(st); }
 
@@ -91,7 +123,8 @@
           turnSub.textContent = statusMsg.textContent;
         } else if (isAIMode()) {
           turnTxt.textContent = humanTurn() ? '내 차례' : 'AI가 생각 중…';
-          turnSub.textContent = humanTurn() ? '백 · 나(사람)' : '흑 · AI ' + api.modeLabel(api.mode).replace('AI ', '');
+          var myLbl = myColor === 'w' ? '백' : '흑', aiLbl = myColor === 'w' ? '흑' : '백';
+          turnSub.textContent = humanTurn() ? (myLbl + ' · 나(사람)') : (aiLbl + ' · AI ' + api.modeLabel(api.mode).replace('AI ', ''));
         } else {
           turnTxt.textContent = st.t === 'w' ? '백(흰색) 차례' : '흑(검은색) 차례';
           turnSub.textContent = '2인용 대결';
@@ -105,12 +138,14 @@
         CHESS.clearMateCache && CHESS.clearMateCache();
         st = CHESS.parseFEN(CHESS.START_FEN); keys = [CHESS.posKey(st)];
         selected = null; over = false; lastMove = null; aiThinking = false; promoMoves = null;
-        refreshLegal(); render(); startTurn();
+        updateSideUI(); refreshLegal(); render();
+        if (isAIMode() && !sideChosen) { showSideChooser(); return; }
+        startTurn();
       }
 
       function startTurn() {
         if (over) return;
-        if (isAIMode() && st.t === 'b') {
+        if (isAIMode() && st.t === aiColor()) {
           api.stopThink(); aiThinking = true; render();
           aiTimer = setTimeout(function () {
             aiTimer = null;
@@ -165,8 +200,8 @@
       function finish(status) {
         var result;
         if (status.result === 'draw') result = 'd';
-        else if (status.result === 'white') result = 'w';
-        else result = 'l';
+        else if (isAIMode()) result = (status.result === (myColor === 'w' ? 'white' : 'black')) ? 'w' : 'l';
+        else result = (status.result === 'white') ? 'w' : 'l';
         api.record(result);
         var humanWon = result === 'w';
         var emoji = result === 'd' ? '🤝' : humanWon ? '🏆' : '💪';
@@ -226,10 +261,19 @@
         applyMove(m);
       }
 
+      sideSeg.querySelectorAll('[data-side]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var c = btn.getAttribute('data-side');
+          if (!isAIMode()) return;
+          if (c === myColor && sideChosen) { newGame(); return; }
+          chooseSide(c);
+        });
+      });
       stage.querySelector('[data-role="restart"]').addEventListener('click', function () {
         api.overlay({ emoji: '🔄', title: '새 게임을 시작할까요?', msg: '', buttons: [{ label: '새 게임', cls: 'warm', fn: newGame }, { label: '취소', cls: 'ghost', fn: function () { } }] });
       });
       api.on('mode', function () { newGame(); });
+      updateSideUI();
       api.on('think', function () { if (!over && humanTurn()) api.beginThink(function () { if (over) return; api.toast('⏰ 시간 초과!', 1200); var legalNow = CHESS.genLegal(st); if (legalNow.length) applyMove(BP.pick(legalNow, Math.random)); }); });
       return function () { if (aiTimer) clearTimeout(aiTimer); api.stopThink(); };
     }

@@ -1,4 +1,6 @@
-/* ① 미로찾기 — 🚀 우주 탐험 (11×11 / 15×15 / 21×21 · 각 100판 시드 생성) */
+/* ① 미로찾기 — 🚀 우주 탐험 (11×11 / 15×15 / 21×21 · 각 100판 시드 생성)
+   v1.1: 화면 격자 순서와 미로 데이터를 100% 일치시키고, 벽을 절대 통과하지 못하는
+   한 칸씩 이동(터치·드래그·방향키 공통 move())으로 수정 */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -39,7 +41,7 @@
         '  </div></div>' +
         '</section>' +
         '<aside class="panel">' +
-        '  <div class="p-card"><div class="p-title">🚀 로켓을 행성까지!</div><p class="p-text">손가락으로 <b>밀거나</b>, 옆 칸을 <b>누르거나</b>, <b>방향키</b>로 로켓을 움직여요.</p></div>' +
+        '  <div class="p-card"><div class="p-title">🚀 로켓을 행성까지!</div><p class="p-text">손가락으로 <b>밀거나</b>, 옆 칸을 <b>누르거나</b>, <b>방향키</b>로 로켓을 움직여요. 벽은 지나갈 수 없어요!</p></div>' +
         api.progressCard() +
         '  <div class="p-card"><div class="btn-row"><button type="button" class="btn ghost btn-sm" data-role="restart">↺ 다시 하기</button></div>' +
         '    <div class="tiny-note" data-role="sizeNote" style="text-align:center"></div></div>' +
@@ -61,9 +63,13 @@
         routeSvg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
         routeSvg.innerHTML = '';
         cellEls = [];
+        // 기존 칸 제거
+        grid.querySelectorAll('.mcell').forEach(function (el) { el.remove(); });
+        // 모든 칸을 행 우선(왼쪽→오른쪽, 위→아래) 순서 그대로 routeSvg 앞에 넣어
+        // CSS 그리드 배치 순서와 maze[r][c] 데이터가 정확히 일치하도록 한다.
+        var tmp = document.createElement('div');
         var html = '';
         for (var r = 0; r < n; r++) {
-          cellEls.push([]);
           for (var c = 0; c < n; c++) {
             var cls = maze[r][c] === 1 ? ('mcell wall' + ((r * 3 + c) % 3 === 1 ? ' alt' : (r * 3 + c) % 3 === 2 ? ' alt2' : '')) : 'mcell open';
             if (r === 1 && c === 1) cls += ' start';
@@ -71,17 +77,14 @@
             html += '<div class="' + cls + '" data-r="' + r + '" data-c="' + c + '"></div>';
           }
         }
-        // remove svg & tokens before re-adding cells
-        grid.querySelectorAll('.mcell').forEach(function (el) { el.remove(); });
-        var frag = document.createElement('div');
-        frag.innerHTML = '<div>' + html + '</div>';
-        var cells = frag.querySelectorAll('.mcell');
-        // insert cells in row-major order right before routeSvg (svg is absolute positioned)
-        for (var i = cells.length - 1; i >= 0; i--) {
-          grid.insertBefore(cells[i], routeSvg);
-          cellEls[+cells[i].getAttribute('data-r')][+cells[i].getAttribute('data-c')] = cells[i];
-        }
-        updateToken(); drawRoute();
+        tmp.innerHTML = html;
+        while (tmp.firstChild) grid.insertBefore(tmp.firstChild, routeSvg);
+        grid.querySelectorAll('.mcell').forEach(function (el) {
+          var rr = +el.getAttribute('data-r'), cc = +el.getAttribute('data-c');
+          if (!cellEls[rr]) cellEls[rr] = [];
+          cellEls[rr][cc] = el;
+        });
+        markVisited(); updateToken(); drawRoute();
         stage.querySelector('[data-role="sizeNote"]').textContent = '이번 판 · ' + n + '×' + n + ' 미로';
       }
 
@@ -93,15 +96,17 @@
       }
       function drawRoute() {
         var pts = path.map(function (p) { return (p[1] + 0.5) + ',' + (p[0] + 0.5); });
-        routeSvg.innerHTML = '<polyline points="' + pts.join(' ') + '" fill="none" stroke="rgba(123,231,255,.55)" stroke-width="0.22" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.36 0.28"/>';
+        routeSvg.innerHTML = '<polyline points="' + pts.join(' ') + '" fill="none" stroke="rgba(123,231,255,.75)" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.34 0.26"/>';
       }
       function markVisited() {
-        // clear previous visited marks on last step count via rebuilding? simpler: add visited to path cells
-        for (var i = 0; i < cellEls.length; i++) for (var j = 0; j < cellEls[i].length; j++) cellEls[i][j].classList.remove('visited');
+        for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (cellEls[i] && cellEls[i][j]) cellEls[i][j].classList.remove('visited');
         path.forEach(function (p) { if (cellEls[p[0]] && cellEls[p[0]][p[1]]) cellEls[p[0]][p[1]].classList.add('visited'); });
       }
+
+      // 모든 이동(터치·드래그·방향키)이 거치는 유일한 통로: 벽이면 절대 통과하지 않는다.
       function move(dr, dc) {
         if (solved) return false;
+        if (Math.abs(dr) + Math.abs(dc) !== 1) return false;
         var nr = pos[0] + dr, nc = pos[1] + dc;
         if (nr < 0 || nr >= n || nc < 0 || nc >= n) return false;
         if (maze[nr][nc] === 1) return false;
@@ -118,35 +123,56 @@
         return true;
       }
 
-      // pointer: swipe drag + tap adjacent
+      function cellFromPoint(x, y) {
+        var rect = grid.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        var px = x - rect.left, py = y - rect.top;
+        if (px < 0 || py < 0 || px >= rect.width || py >= rect.height) return null;
+        var c = Math.min(n - 1, Math.floor(px / rect.width * n));
+        var r = Math.min(n - 1, Math.floor(py / rect.height * n));
+        return { r: r, c: c };
+      }
+
+      // pointer: swipe drag + tap adjacent (격자 좌표를 직접 계산해 DOM·시각 좌표와 100% 일치)
       var drag = null;
       grid.addEventListener('pointerdown', function (ev) {
         if (solved) return;
+        ev.preventDefault();
         var rect = grid.getBoundingClientRect();
-        drag = { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, cell: rect.width / n, moved: false, rect: rect };
+        drag = { ax: ev.clientX, ay: ev.clientY, cell: Math.min(rect.width, rect.height) / n, moved: false };
         try { grid.setPointerCapture(ev.pointerId); } catch (e) { }
       });
       grid.addEventListener('pointermove', function (ev) {
         if (!drag || solved) return;
-        var dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-        var th = drag.cell * 0.55;
-        if (Math.abs(dx) < th && Math.abs(dy) < th) return;
-        drag.moved = true;
-        var did = false;
-        if (Math.abs(dx) >= Math.abs(dy)) did = move(0, dx > 0 ? 1 : -1);
-        else did = move(dy > 0 ? 1 : -1, 0);
-        if (did) { drag.x = ev.clientX; drag.y = ev.clientY; }
+        ev.preventDefault();
+        var th = drag.cell * 0.5;
+        var guard = 0;
+        while (guard++ < n * 2) {
+          var dx = ev.clientX - drag.ax, dy = ev.clientY - drag.ay;
+          if (Math.abs(dx) < th && Math.abs(dy) < th) break;
+          var dr = 0, dc = 0;
+          if (Math.abs(dx) >= Math.abs(dy)) dc = dx > 0 ? 1 : -1;
+          else dr = dy > 0 ? 1 : -1;
+          if (move(dr, dc)) {
+            drag.moved = true;
+            drag.ax += dc * drag.cell;
+            drag.ay += dr * drag.cell;
+          } else {
+            // 벽에 막히면 그 방향 진행분을 임계값 바로 아래로 고정 (같은 방향으로 계속 밀어도 벽을 넘지 못함)
+            if (dc) drag.ax = ev.clientX - dc * drag.cell * 0.48;
+            else drag.ay = ev.clientY - dr * drag.cell * 0.48;
+            break;
+          }
+        }
       });
       function endDrag(ev) {
         if (!drag) return;
         var d = drag; drag = null;
         if (solved || d.moved) return;
-        // tap: check cell under pointer
-        var t = document.elementFromPoint(ev.clientX, ev.clientY);
-        var cell = t && t.closest ? t.closest('.mcell') : null;
-        if (!cell) return;
-        var r = +cell.getAttribute('data-r'), c = +cell.getAttribute('data-c');
-        var dr = r - pos[0], dc = c - pos[1];
+        // tap: 손가락 위치의 칸이 현재 칸과 상하좌우로 딱 이웃할 때만 한 칸 이동
+        var hit = cellFromPoint(ev.clientX, ev.clientY);
+        if (!hit) return;
+        var dr = hit.r - pos[0], dc = hit.c - pos[1];
         if (Math.abs(dr) + Math.abs(dc) === 1) move(dr, dc);
       }
       grid.addEventListener('pointerup', endDrag);

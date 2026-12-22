@@ -300,7 +300,7 @@
             ? '놓을 곳이 없어서 한 번 쉬어요!\n상대가 한 번 더 둬요'
             : 'AI(' + colorName(skipped) + ')가 놓을 곳이 없어서 한 번 쉬어요!\n내가 한 번 더 둬요';
         } else {
-          msg = colorName(skipped) + '이 놓을 곳이 없어서 한 번 쉬어요!\n' + colorName(mover) + '가 한 번 더 둬요';
+          msg = colorName(skipped) + '이 놓을 곳이 없어서 한 번 쉬어요!\n' + colorName(mover) + '이 한 번 더 둬요';
         }
         api.overlay({
           emoji: '😮', title: '놓을 곳이 없어요!', msg: msg,

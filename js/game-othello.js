@@ -1,6 +1,7 @@
 /* ⑭ 오델로 (리버시) — 🟢 흑백 뒤집기 대결
    녹색 8×8 판 · 흑/백 알 개수·비율 막대 · 놓을 수 있는 칸 은은한 점
-   AI 대결(쉬움/보통/어려움) + 2인용 · 내 말(흑/백) 선택 · 흑 선공 · 패스 처리 · 되돌리기/처음부터 · 전적 저장 */
+   AI 대결(쉬움/보통/어려움) + 2인용 · 진입 시 내 말 고르기 팝업(오목과 같은 스타일) · 흑 선공 · 백 선택 시 AI 흑 선공
+   패스 안내 팝업(확인 버튼) · AI 한 수마다 약 1초 간격 · 방금 둔 돌 테두리/점 표시 · 되돌리기/처음부터 · 전적 저장 */
 (function () {
   'use strict';
   var BP = window.BP;
@@ -173,6 +174,8 @@
 
       var board = [], turn = BLACK, over = false, last = -1, history = [];
       var mySide = 'B', aiTimer = null, aiBusy = false, finishTimer = null, timers = [];
+      var sideChosen = false, paused = false;
+      var AI_DELAY_MIN = 900, AI_DELAY_MAX = 1100; // AI 한 수마다 0.9~1.1초 간격
 
       // 64칸 만들기
       var cellHtml = '';
@@ -188,12 +191,31 @@
 
       function newGame() {
         clearTimeout(aiTimer); clearTimeout(finishTimer); aiTimer = null; finishTimer = null;
-        api.stopThink(); aiBusy = false;
+        api.stopThink(); aiBusy = false; paused = false;
+        api.closeOverlay();
         board = new Array(64).fill(0);
         board[27] = WHITE; board[28] = BLACK; board[35] = BLACK; board[36] = WHITE; // d4 W · e4 B · d5 B · e5 W
         turn = BLACK; over = false; last = -1; history = [];
         updateSideUI();
+        if (isAIMode() && !sideChosen) { render(); showSideChooser(); return; }
         scheduleTurn();
+      }
+
+      /* 오목(game-omok.js)의 시작 팝업과 똑같은 스타일 — 내 말 고르기 (● 흑 선공 / ○ 백 후공) */
+      function showSideChooser() {
+        api.overlay({
+          emoji: '🎯', title: '내 말을 골라요!', msg: '전통 규칙대로 흑이 먼저 둬요.\n백을 고르면 AI가 먼저 둬요.',
+          buttons: [
+            { label: '⚫ 흑 · 내가 먼저', cls: 'warm', fn: function () { chooseSide('B'); } },
+            { label: '⚪ 백 · AI 먼저', cls: 'ghost', fn: function () { chooseSide('W'); } }
+          ]
+        });
+      }
+      function chooseSide(s) {
+        mySide = (s === 'W') ? 'W' : 'B';
+        sideChosen = true;
+        updateSideUI();
+        newGame();
       }
 
       function updateSideUI() {
@@ -207,7 +229,8 @@
 
       function render() {
         var lv = legalMoves(board, turn), legalSet = {};
-        var showHints = !over && !aiBusy && humanTurn();
+        var chooserOpen = isAIMode() && !sideChosen;
+        var showHints = !over && !aiBusy && !paused && !chooserOpen && humanTurn();
         for (var k = 0; k < lv.length; k++) legalSet[lv[k].i] = true;
         for (var i = 0; i < 64; i++) {
           var el = cellEls[i], v = board[i], cls = 'oc', inner = '';
@@ -224,7 +247,10 @@
         barB.style.width = (d.b / tot * 100).toFixed(1) + '%';
         barW.style.width = (d.w / tot * 100).toFixed(1) + '%';
         turnDisc.className = 'disc xs ' + (turn === BLACK ? 'b' : 'w');
-        if (over) {
+        if (chooserOpen) {
+          turnTxt.textContent = '내 말을 골라 주세요';
+          turnNote.textContent = '흑이 먼저 둬요. 백을 고르면 AI(흑)가 먼저 둬요.';
+        } else if (over) {
           turnTxt.textContent = '게임 끝! 흑 ' + d.b + ' · 백 ' + d.w;
           turnNote.textContent = d.b > d.w ? '흑이 더 많아요!' : d.w > d.b ? '백이 더 많아요!' : '동점이에요!';
         } else if (isAIMode()) {
@@ -242,15 +268,18 @@
         clearTimeout(aiTimer); aiTimer = null;
         api.stopThink();
         if (over) { aiBusy = false; render(); return; }
+        if (paused) { aiBusy = false; render(); return; }
         if (isAIMode() && turn === aiColor()) {
           aiBusy = true; render();
+          var wait = AI_DELAY_MIN + Math.floor(Math.random() * (AI_DELAY_MAX - AI_DELAY_MIN + 1));
           aiTimer = setTimeout(function () {
-            aiTimer = null; aiBusy = false;
-            if (over) return;
+            aiTimer = null;
+            if (over || paused) { aiBusy = false; return; }
             var idx = pickAI(board, aiColor(), api.mode);
+            aiBusy = false;
             if (idx >= 0) doMove(idx, turn);
             else scheduleTurn();
-          }, 430);
+          }, wait);
         } else {
           aiBusy = false; render();
           api.beginThink(function () {
@@ -261,6 +290,22 @@
             doMove(BP.pick(mv, Math.random).i, turn);
           });
         }
+      }
+
+      /* 패스 안내 팝업 — 확인을 눌러야 진행 */
+      function showPassNotice(skipped, mover) {
+        var msg;
+        if (isAIMode()) {
+          msg = skipped === myColor()
+            ? '놓을 곳이 없어서 한 번 쉬어요!\n상대가 한 번 더 둬요'
+            : 'AI(' + colorName(skipped) + ')가 놓을 곳이 없어서 한 번 쉬어요!\n내가 한 번 더 둬요';
+        } else {
+          msg = colorName(skipped) + '이 놓을 곳이 없어서 한 번 쉬어요!\n' + colorName(mover) + '가 한 번 더 둬요';
+        }
+        api.overlay({
+          emoji: '😮', title: '놓을 곳이 없어요!', msg: msg,
+          buttons: [{ label: '확인', cls: 'warm', fn: function () { paused = false; scheduleTurn(); } }]
+        });
       }
 
       function doMove(idx, p) {
@@ -274,10 +319,13 @@
         last = idx;
         turn = 3 - p;
         if (!legalMoves(board, turn).length) {
-          var other = 3 - turn;
+          var skipped = turn, other = 3 - turn;
           if (!legalMoves(board, other).length) { render(); finish(); return true; }
-          api.toast(colorName(turn) + '은 놓을 곳이 없어서 차례를 넘겨요', 1400);
           turn = other;
+          paused = true;
+          render();
+          showPassNotice(skipped, other);
+          return true;
         }
         scheduleTurn();
         return true;
@@ -313,7 +361,7 @@
       function undo() {
         if (!history.length) { api.toast('되돌릴 수가 없어요', 1100); return; }
         clearTimeout(aiTimer); aiTimer = null; clearTimeout(finishTimer); finishTimer = null;
-        api.stopThink(); aiBusy = false; api.closeOverlay();
+        api.stopThink(); aiBusy = false; paused = false; api.closeOverlay();
         over = false;
         var target = isAIMode() ? myColor() : null;
         var guard = 0;
@@ -328,7 +376,7 @@
       gridEl.addEventListener('click', function (ev) {
         var el = ev.target.closest ? ev.target.closest('.oc') : null;
         if (!el) return;
-        if (over || aiBusy || !humanTurn()) return;
+        if (over || aiBusy || paused || (isAIMode() && !sideChosen) || !humanTurn()) return;
         var idx = +el.getAttribute('data-i');
         if (board[idx] !== 0) return;
         if (!flipsAt(board, idx, turn)) return;
@@ -339,16 +387,15 @@
         b.addEventListener('click', function () {
           if (!isAIMode()) return;
           var s = b.getAttribute('data-side');
-          if (s === mySide) return;
-          mySide = s;
-          newGame();
+          if (s === mySide && sideChosen) return;
+          chooseSide(s);
         });
       });
       stage.querySelector('[data-role="undo"]').addEventListener('click', undo);
       stage.querySelector('[data-role="restart"]').addEventListener('click', function () { newGame(); });
 
       api.on('mode', function () { newGame(); });
-      api.on('think', function () { if (!over && humanTurn()) scheduleTurn(); });
+      api.on('think', function () { if (!over && !paused && humanTurn() && !(isAIMode() && !sideChosen)) scheduleTurn(); });
       newGame();
       return function () { clearTimeout(aiTimer); clearTimeout(finishTimer); api.stopThink(); };
     }

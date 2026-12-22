@@ -1,11 +1,16 @@
-/* ⑯ 영어 워드 서치 — 🔤 가로·세로 영단어 찾기
-   10×10 글자판 · 주제 탭(동물·과일·탈것·색깔·학교) · 6단어(영어+한글 뜻) 찾기
-   쉬움 = 가로·세로만 / 보통 = 가로·세로 + 대각선(↘↗) / 어려움 = 대각선 포함 8방향(거꾸로 포함)
-   드래그·터치로 단어를 찾으면 형광펜으로 표시 · 오른쪽 목록 체크 · 🔄 새 퍼즐 · 100% 오프라인 */
+/* ⑯ 영어 워드 서치 — 🔤 가로·세로·대각선 영단어 찾기
+   v1.5: 쉬움·보통·어려움 모두 정방향(→ · ↓ · ↘ · ↗)만 배치(거꾸로 없음)
+   난이도는 판 크기와 찾을 단어 수로 조절 — 쉬움 8×8·5단어 / 보통 10×10·7단어 / 어려움 12×12·9단어
+   주제 탭(동물·과일·탈것·색깔·학교) · 영어+한글 뜻 · 드래그·터치로 찾으면 형광펜 표시 · 오른쪽 목록 체크 · 🔄 새 퍼즐 · 100% 오프라인 */
 (function () {
   'use strict';
   var BP = window.BP;
-  var N = 10, WORDS_PER = 6;
+  var N = 8, WORDS_PER = 5;
+  var SPECS = {
+    easy: { n: 8, words: 5 },
+    normal: { n: 10, words: 7 },
+    hard: { n: 12, words: 9 }
+  };
   var CATS = [
     { key: 'animal', icon: '🐾', label: '동물', words: [
       ['CAT', '고양이'], ['DOG', '강아지'], ['PIG', '돼지'], ['COW', '소'], ['DUCK', '오리'], ['BEAR', '곰'],
@@ -29,16 +34,9 @@
       ['PENCIL', '연필'], ['SCHOOL', '학교'], ['ERASER', '지우개'], ['RULER', '자'], ['CHALK', '분필'], ['PAPER', '종이'],
       ['BAG', '가방'], ['MUSIC', '음악'], ['MATH', '수학'], ['ART', '미술'], ['GLUE', '풀'], ['NOTE', '노트']] }
   ];
-  var DIRS = {
-    easy: [[0, 1], [1, 0]],
-    normal: [[0, 1], [1, 0], [1, 1], [-1, 1]],
-    hard: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]
-  };
-  var DIR_NOTE = {
-    easy: '가로·세로',
-    normal: '가로·세로 + 대각선',
-    hard: '대각선 포함 8방향(거꾸로 포함)'
-  };
+  // v1.5 — 모든 난이도 공통 정방향 4방향만: 가로(→) · 세로(↓) · 대각선(↘, ↗). 거꾸로(←·↑·↖·↙) 배치 없음
+  var DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1]];
+  var DIR_NOTE = '가로·세로·대각선(정방향)';
   var PALETTE = [
     { c: 'y', bar: 'rgba(255,212,60,.62)' },
     { c: 'g', bar: 'rgba(60,214,150,.55)' },
@@ -50,32 +48,34 @@
 
   /* ---------- 퍼즐 생성 (결정적 · 시드 기반) ---------- */
   function buildPuzzle(diff, idx, catIdx) {
-    var dirs = DIRS[diff] || DIRS.easy;
+    var spec = SPECS[diff] || SPECS.easy;
+    var n = spec.n, wcount = spec.words;
+    var dirs = DIRS;
     var rng = BP.rngFor('wordsearch', diff, idx + '|' + catIdx);
     var pool = CATS[catIdx].words.map(function (w) { return { en: w[0], ko: w[1] }; });
     var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     var attempt, i, k, r, c, di, wi;
-    for (attempt = 0; attempt < 200; attempt++) {
+    for (attempt = 0; attempt < 500; attempt++) {
       var sh = BP.shuffle(pool.slice(), rng);
       var grid = [];
-      for (i = 0; i < N * N; i++) grid.push('');
+      for (i = 0; i < n * n; i++) grid.push('');
       var placed = [], used = {};
-      for (wi = 0; wi < sh.length && placed.length < WORDS_PER; wi++) {
+      for (wi = 0; wi < sh.length && placed.length < wcount; wi++) {
         var word = sh[wi].en;
-        if (word.length < 3 || word.length > N || used[word]) continue;
+        if (word.length < 3 || word.length > n || used[word]) continue;
         var cands = [];
-        for (r = 0; r < N; r++) {
-          for (c = 0; c < N; c++) {
+        for (r = 0; r < n; r++) {
+          for (c = 0; c < n; c++) {
             for (di = 0; di < dirs.length; di++) {
               var dr = dirs[di][0], dc = dirs[di][1];
               var er = r + dr * (word.length - 1), ec = c + dc * (word.length - 1);
-              if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+              if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
               var ok = true, cells = [], filled = 0;
               for (k = 0; k < word.length; k++) {
-                var rr = r + dr * k, cc = c + dc * k, ch = grid[rr * N + cc];
+                var rr = r + dr * k, cc = c + dc * k, ch = grid[rr * n + cc];
                 if (ch && ch !== word.charAt(k)) { ok = false; break; }
                 if (ch) filled++;
-                cells.push(rr * N + cc);
+                cells.push(rr * n + cc);
               }
               if (!ok) continue;
               cands.push({ cells: cells, filled: filled });
@@ -90,36 +90,32 @@
         used[word] = true;
         placed.push({ en: word, ko: sh[wi].ko, cells: cd.cells });
       }
-      if (placed.length === WORDS_PER) {
-        for (i = 0; i < N * N; i++) if (!grid[i]) grid[i] = letters.charAt(BP.rint(rng, 26));
-        return { grid: grid, words: placed, catIdx: catIdx, dirCount: dirs.length };
+      if (placed.length === wcount) {
+        for (i = 0; i < n * n; i++) if (!grid[i]) grid[i] = letters.charAt(BP.rint(rng, 26));
+        return { n: n, grid: grid, words: placed, catIdx: catIdx, dirCount: dirs.length };
       }
     }
-    // 안전망(거의 도달하지 않음) — 첫 6단어를 그대로 가로로 채움
+    // 안전망(거의 도달하지 않음) — 앞 단어들을 한 줄에 하나씩 가로(→)로 채움
     var g2 = [], p2 = [];
-    for (i = 0; i < N * N; i++) g2.push(letters.charAt(BP.rint(rng, 26)));
-    for (wi = 0; wi < WORDS_PER; wi++) {
-      var w2 = pool[wi].en;
-      var cells2 = [];
-      for (k = 0; k < N; k++) {
-        var idx2 = (wi * 6 + k) % (N * N);
-        g2[idx2] = w2.charAt(k % w2.length);
-        cells2.push(idx2);
-      }
+    for (i = 0; i < n * n; i++) g2.push(letters.charAt(BP.rint(rng, 26)));
+    for (wi = 0; wi < wcount; wi++) {
+      var w2 = pool[wi].en, cells2 = [];
+      for (k = 0; k < w2.length; k++) { var idx2 = wi * n + k; g2[idx2] = w2.charAt(k); cells2.push(idx2); }
       p2.push({ en: w2, ko: pool[wi].ko, cells: cells2 });
     }
-    return { grid: g2, words: p2, catIdx: catIdx, dirCount: dirs.length };
+    return { n: n, grid: g2, words: p2, catIdx: catIdx, dirCount: dirs.length };
   }
 
   BP.register('wordsearch', {
-    emoji: '🔤', title: '영어 워드 서치', theme: '가로·세로 영단어 찾기', bodyClass: 'word-page', kind: 'puzzle', timeLimit: 240,
+    emoji: '🔤', title: '영어 워드 서치', theme: '정방향 영단어 찾기', bodyClass: 'word-page', kind: 'puzzle', timeLimit: 240,
+    diffShort: { easy: '8×8·5', normal: '10×10·7', hard: '12×12·9' },
     mount: function (stage, api) {
       stage.innerHTML =
         '<section class="ws-wrap">' +
         '  <div class="ws-top">' +
         '    <div class="ws-cats" data-role="cats"></div>' +
         '    <div class="ws-tools">' +
-        '      <span class="ws-chip">⭐ 찾은 단어 <b data-role="foundCount">0</b> / ' + WORDS_PER + '</span>' +
+        '      <span class="ws-chip">⭐ 찾은 단어 <b data-role="foundCount">0</b> / <span data-role="totWords">5</span></span>' +
         '      <button class="ws-new" type="button" data-role="newPuzzle">🔄 새 퍼즐</button>' +
         '    </div>' +
         '  </div>' +
@@ -128,16 +124,16 @@
         '<aside class="panel">' +
         '  <section class="p-card">' +
         '    <div class="p-title" data-role="hintTitle">🐾 숨은 동물 단어를 찾아요!</div>' +
-        '    <p class="p-text" data-role="hintText">가로·세로로 숨은 영어 단어 6개를 찾아 누르세요. 찾으면 형광펜으로 표시돼요!</p>' +
-        '    <div class="tiny-note" data-role="dirNote">찾는 방향 · 가로·세로</div>' +
+        '    <p class="p-text" data-role="hintText">가로·세로·대각선(정방향)으로 숨은 영어 단어를 찾아 누르세요. 찾으면 형광펜으로 표시돼요!</p>' +
+        '    <div class="tiny-note" data-role="dirNote">찾는 방향 · 가로·세로·대각선(정방향)</div>' +
         '    <div class="tiny-note" data-role="allNote"></div>' +
         '  </section>' +
         '  <section class="p-card">' +
-        '    <div class="ws-list-head"><div class="p-title">찾을 단어</div><span class="ws-count" data-role="count2">0 / 6</span></div>' +
+        '    <div class="ws-list-head"><div class="p-title">찾을 단어</div><span class="ws-count" data-role="count2">0 / 5</span></div>' +
         '    <div class="ws-words" data-role="words"></div>' +
         '    <div class="tiny-note">찾은 단어는 색 형광펜으로 남아요</div>' +
         '  </section>' +
-        '  <section class="p-card">' +
+        '  <section class="p-card ws-method">' +
         '    <div class="p-title">💡 찾는 방법</div>' +
         '    <p class="p-text">단어의 첫 글자를 먼저 찾고, 옆 칸을 이어서 확인해 보세요!</p>' +
         '  </section>' +
@@ -152,10 +148,11 @@
       var hintText = stage.querySelector('[data-role="hintText"]');
       var dirNote = stage.querySelector('[data-role="dirNote"]');
       var allNote = stage.querySelector('[data-role="allNote"]');
+      var totWords = stage.querySelector('[data-role="totWords"]');
 
       var pz = null, catIdx = 0, found = [], done = false, sel = null, dragging = false, startCell = -1;
       var timers = [];
-      var STEP = 46, CELL = 42;
+      var STEP = 46, CELL = 42, GAP = 4;
 
       function buildCats() {
         var html = '';
@@ -184,17 +181,22 @@
 
       function startBoard() {
         pz = buildPuzzle(api.diff, api.idx, catIdx);
+        N = pz.n; WORDS_PER = pz.words.length;
         found = []; done = false; sel = null; dragging = false; startCell = -1;
         buildCats();
+        gridEl.className = 'ws-grid n' + N;
+        api.host.classList.toggle('ws-n10', N === 10);
+        api.host.classList.toggle('ws-n12', N === 12);
         var html = '';
         for (var i = 0; i < N * N; i++) html += '<div class="ws-cell">' + pz.grid[i] + '</div>';
         gridEl.innerHTML = html;
+        readMetrics();
         wordsEl.innerHTML = wordRowsHtml();
+        totWords.textContent = WORDS_PER;
         var cat = CATS[catIdx];
         hintTitle.textContent = cat.icon + ' 숨은 ' + cat.label + ' 단어를 찾아요!';
-        var dirTxt = DIR_NOTE[api.diff] || DIR_NOTE.easy;
-        hintText.textContent = (api.diff === 'easy' ? '가로·세로로' : '가로·세로·대각선으로') + ' 숨은 영어 단어 ' + WORDS_PER + '개를 찾아 누르세요. 찾으면 형광펜으로 표시돼요!';
-        dirNote.textContent = '찾는 방향 · ' + dirTxt;
+        hintText.innerHTML = '숨은 영어 단어 <b>' + WORDS_PER + '</b>개를 <span style="white-space:nowrap">가로·세로·대각선(정방향)</span>에서 찾아 누르세요. 찾으면 형광펜으로 표시돼요!';
+        dirNote.textContent = '찾는 방향 · ' + DIR_NOTE;
         updateUI();
       }
 
@@ -218,6 +220,14 @@
         }
       }
 
+      // 난이도별 칸 크기·간격을 CSS 변수에서 읽어 형광펜 좌표 계산에 사용
+      function readMetrics() {
+        var gcs = window.getComputedStyle(gridEl);
+        CELL = parseFloat(gcs.getPropertyValue('--ws-cell')) || CELL;
+        GAP = parseFloat(gcs.getPropertyValue('--ws-gap')) || GAP;
+        STEP = CELL + GAP;
+      }
+
       function barStyle(r0, c0, r1, c1) {
         var x0 = c0 * STEP + CELL / 2, y0 = r0 * STEP + CELL / 2;
         var x1 = c1 * STEP + CELL / 2, y1 = r1 * STEP + CELL / 2;
@@ -229,6 +239,7 @@
       }
 
       function renderBars() {
+        readMetrics();
         var old = gridEl.querySelectorAll('.ws-hl');
         for (var i = 0; i < old.length; i++) old[i].remove();
         var html = '';
@@ -365,6 +376,8 @@
   BP._wordsearchUtil = {
     cats: CATS,
     dirs: DIRS,
+    specs: SPECS,
+    dirNote: DIR_NOTE,
     build: buildPuzzle
   };
 })();

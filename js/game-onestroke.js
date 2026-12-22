@@ -1,15 +1,16 @@
 /* ⑮ 한 붓 그리기 — ✏️ 한 번에 이어 그리기
    점과 선을 한 번도 떼지 않고 모든 선을 한 번씩 지나는 오일러 경로 퍼즐
-   쉬움·보통·어려움 각 100판 — 모든 판을 '실제 오일러 경로( trail )'로 만들어 홀수 꼭짓점 2개 = 해가 반드시 존재
+   쉬움(5~7선)·보통(8~11선)·어려움(12~16선) 각 100판 — v1.5에서 선 개수를 줄여 더 쉽고 직관적으로 조정
+   모든 판을 '실제 오일러 경로(trail)'로 만들어 연결 그래프·홀수 꼭짓점 2개 = 해가 반드시 존재
    기본 화면에는 출발·도착 표시를 숨기고 어느 점에서도 시작 가능 · 💡 힌트를 누르면 시작점(출발점 1곳)만 표시
    지나간 선(주황) / 남은 선(청회색) · 현재 위치 표시 · 되돌리기 / 처음부터 */
 (function () {
   'use strict';
   var BP = window.BP;
   var SPEC = {
-    easy: { cols: 3, rows: 3, minE: 9, maxE: 12 },
-    normal: { cols: 4, rows: 3, minE: 14, maxE: 18 },
-    hard: { cols: 4, rows: 4, minE: 19, maxE: 25 }
+    easy: { cols: 3, rows: 3, minE: 5, maxE: 7 },
+    normal: { cols: 4, rows: 3, minE: 8, maxE: 11 },
+    hard: { cols: 4, rows: 4, minE: 12, maxE: 16 }
   };
   var CELL = 150, MARGIN = 110, HIT_R = 54;
 
@@ -30,35 +31,48 @@
     return E;
   }
 
-  /* 무작위 최대 trail(같은 선을 두 번 쓰지 않는 길) → 이 길 자체가 오일러 경로!
-     내부 꼭짓점은 짝수 차수, 양 끝점만 홀수 차수라 '해가 반드시 존재'한다. */
-  function walkTrail(cols, rows, rng) {
+  /* 목표한 선 개수만큼 정확히 잇는 무작위 trail을 찾는다(백트래킹).
+     같은 선을 두 번 쓰지 않는 한 줄 trail → 이 길 자체가 오일러 경로!
+     양 끝점만 홀수 차수(2개), 나머지는 짝수 차수라 '해가 반드시 존재'한다.
+     시작점과 끝점이 같으면(닫힌 고리) 홀수 꼭짓점이 0개가 되므로 끝점이 다른 길만 채택. */
+  function walkTrail(cols, rows, rng, minE, maxE) {
     var E = buildCandidates(cols, rows), V = cols * rows;
     var off = [], i;
     for (i = 0; i < V; i++) off.push([]);
     for (i = 0; i < E.length; i++) { off[E[i].a].push(i); off[E[i].b].push(i); }
-    var used = {}, diag = {}, order = [], seq = [];
-    var cur = BP.rint(rng, V), start = cur;
-    seq.push(cur);
-    var guard = 0;
-    while (guard++ < 200) {
+    var target = minE + BP.rint(rng, maxE - minE + 1);
+    var starts = [];
+    for (i = 0; i < V; i++) if (off[i].length >= 2) starts.push(i);
+    var start = starts.length ? starts[BP.rint(rng, starts.length)] : 0;
+    var used = {}, diag = {}, order = [], seq = [start];
+    var budget = 40000;
+    function dfs(v, depth) {
+      if (depth === target) return v !== start;
+      if (budget-- <= 0) return false;
       var opts = [];
-      for (var k = 0; k < off[cur].length; k++) {
-        var ei = off[cur][k], e = E[ei];
+      for (var k = 0; k < off[v].length; k++) {
+        var ei = off[v][k], e = E[ei];
         if (used[ei]) continue;
         if (e.d >= 0 && diag[e.d]) continue;
         opts.push(ei);
       }
-      if (!opts.length) break;
-      var pick = opts[BP.rint(rng, opts.length)];
-      var ed = E[pick];
-      used[pick] = true;
-      if (ed.d >= 0) diag[ed.d] = true;
-      order.push(pick);
-      cur = ed.a === cur ? ed.b : ed.a;
-      seq.push(cur);
+      for (var a = opts.length - 1; a > 0; a--) {
+        var b = BP.rint(rng, a + 1), t = opts[a]; opts[a] = opts[b]; opts[b] = t;
+      }
+      for (var j = 0; j < opts.length; j++) {
+        var idx = opts[j], ed = E[idx];
+        var nxt = ed.a === v ? ed.b : ed.a;
+        used[idx] = true; if (ed.d >= 0) diag[ed.d] = true;
+        order.push(idx); seq.push(nxt);
+        if (dfs(nxt, depth + 1)) return true;
+        used[idx] = false; if (ed.d >= 0) diag[ed.d] = false;
+        order.pop(); seq.pop();
+        if (budget-- <= 0) break;
+      }
+      return false;
     }
-    return { cols: cols, rows: rows, all: E, order: order, seq: seq, start: start, end: cur };
+    if (!dfs(start, 0)) return null;
+    return { cols: cols, rows: rows, all: E, order: order, seq: seq, start: start, end: seq[seq.length - 1] };
   }
 
   var GEN_CACHE = { easy: [], normal: [], hard: [] };
@@ -71,15 +85,9 @@
   }
 
   function pickWalk(spec, rng) {
-    var best = null, g, t, ec;
-    for (t = 0; t < 700; t++) {
-      g = walkTrail(spec.cols, spec.rows, rng);
-      if (g.start === g.end) continue;
-      ec = g.order.length;
-      if (ec >= spec.minE && ec <= spec.maxE) { best = g; break; }
-      if (!best || Math.abs(ec - spec.minE) < Math.abs(best.order.length - spec.minE)) best = g;
-    }
-    g = best;
+    var g = null, t;
+    for (t = 0; t < 40 && !g; t++) g = walkTrail(spec.cols, spec.rows, rng, spec.minE, spec.maxE);
+    if (!g) return null;
     // 표시용 데이터로 정리: 쓴 선만 추린다
     var edges = [], i;
     for (i = 0; i < g.order.length; i++) {
@@ -108,13 +116,16 @@
     for (q = 0; q < cache.length; q++) if (cache[q]) seen[cache[q].key] = true;
     for (var k = cache.length; k <= idx; k++) {
       var lv = null;
-      for (var salt = 0; salt < 60 && !lv; salt++) {
+      for (var salt = 0; salt < 200 && !lv; salt++) {
         var rng = BP.rngFor('onestroke', diff, k + (salt ? '#' + salt : ''));
         var cand = pickWalk(spec, rng);
-        if (seen[cand.key]) continue;
+        if (!cand || seen[cand.key]) continue;
         lv = cand; seen[cand.key] = true;
       }
-      if (!lv) lv = pickWalk(spec, BP.rngFor('onestroke', diff, k));
+      if (!lv) {
+        var fb = 0;
+        do { lv = pickWalk(spec, BP.rngFor('onestroke', diff, k + '!fb' + (fb++))); } while (!lv && fb < 200);
+      }
       cache[k] = lv;
     }
     return cache[idx];

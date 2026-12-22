@@ -8,7 +8,7 @@
   var K_STATE = 'bp_v1';
   var K_TODAY = 'bp_today_v1';
   var GAMES = {};
-  var GAME_ORDER = ['maze', 'sudoku', 'memory', 'spot', 'train', 'pair', 'odd', 'pattern', 'tictactoe', 'omok', 'chess', 'rushhour'];
+  var GAME_ORDER = ['maze', 'sudoku', 'memory', 'spot', 'train', 'pair', 'odd', 'pattern', 'tictactoe', 'othello', 'omok', 'chess', 'rushhour', 'nonogram', 'onestroke', 'wordsearch'];
   var DIFFS = [
     { key: 'easy', label: '쉬움' },
     { key: 'normal', label: '보통' },
@@ -125,9 +125,9 @@
       tries++;
       if (swReady) { clearInterval(iv); return; }
       if (!window.caches || !caches.open) { if (tries > 40) clearInterval(iv); return; }
-      caches.open('bp-cache-v4').then(function (c) { return c.keys(); }).then(function (keys) {
+      caches.open('bp-cache-v5').then(function (c) { return c.keys(); }).then(function (keys) {
         var hasCore = keys.some(function (r) { return /poke-sprites\.js$/.test(r.url); }) && keys.some(function (r) { return /sw\.js$|index\.html\/?$/.test(r.url); });
-        if (keys.length >= 24 && hasCore) { markReady(); clearInterval(iv); }
+        if (keys.length >= 35 && hasCore) { markReady(); clearInterval(iv); }
       }).catch(function () { }).then(function () { if (!navigator.serviceWorker.controller && tries > 20) { /* wait */ } });
       if (tries > 60) clearInterval(iv);
     }, 500);
@@ -207,7 +207,7 @@
     ov.innerHTML = '<div class="bp-modal pop">' +
       '<div class="bp-emoji">🧹</div>' +
       '<h2>전체 기록을 초기화할까요?</h2>' +
-      '<p>오늘 놀이 시간과 12종 게임의 진행률·전적을 모두 지워요.\n되돌릴 수 없어요!</p>' +
+      '<p>오늘 놀이 시간과 16종 게임의 진행률·전적을 모두 지워요.\n되돌릴 수 없어요!</p>' +
       '<div class="btn-row">' +
       '  <button type="button" class="btn warm" data-reset-yes="1">모두 지우기</button>' +
       '  <button type="button" class="btn ghost" data-reset-no="1">취소</button>' +

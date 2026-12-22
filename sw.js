@@ -1,6 +1,6 @@
 /* 두뇌 팡팡 놀이터 — Service Worker (100% 오프라인 PWA)
    install 단계에서 HTML·CSS·JS·폰트·포켓몬 100종 스프라이트·아이콘을 전부 pre-cache */
-var CACHE = 'bp-cache-v4';
+var CACHE = 'bp-cache-v5';
 var PRECACHE = [
   './',
   'index.html',
@@ -32,7 +32,11 @@ var PRECACHE = [
   'js/game-tictactoe.js',
   'js/game-omok.js',
   'js/game-chess.js',
-  'js/game-rushhour.js'
+  'js/game-rushhour.js',
+  'js/game-nonogram.js',
+  'js/game-othello.js',
+  'js/game-onestroke.js',
+  'js/game-wordsearch.js'
 ];
 
 self.addEventListener('install', function (event) {

@@ -210,9 +210,9 @@
             return (i ? 'L' : 'M') + ((c + 0.5) * cell).toFixed(1) + ' ' + ((r + 0.5) * cell).toFixed(1);
           }).join(' ');
           html += '<g class="pp" data-pid="' + pid + '">' +
-            '<path d="' + d + '" fill="none" stroke="' + dk + '" stroke-width="' + (cell * 0.72).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (cell * 0.56).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '<path d="' + d + '" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="' + (cell * 0.11).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="' + d + '" fill="none" stroke="' + dk + '" stroke-width="' + (cell * 0.48).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (cell * 0.375).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path d="' + d + '" fill="none" stroke="#ffffff" stroke-opacity=".38" stroke-width="' + (cell * 0.075).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
             '</g>';
         }
         linesSvg.innerHTML = html;

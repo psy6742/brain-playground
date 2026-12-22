@@ -102,6 +102,79 @@
     if (b) b.textContent = fmtToday(today.ms);
   }
 
+  /* ---------- 세션 휴식 알림 (20분마다 · 오늘 놀이 시간과 완전히 별개) ----------
+     - 앱을 켠 시점(또는 화면을 껐다가 포그라운드로 돌아온 시점)부터 20분이 지나면
+       "우리 쉬었다 하자" 팝업을 띄운다.
+     - 세션 시작 시각(restStart)은 메모리에만 둔다. localStorage·sessionStorage에 절대 저장하지 않아
+       앱을 새로 켜면 이전 세션 시간이 누적되지 않는다.
+     - 화면이 꺼지거나(hidden) 앱을 나가면(pagehide·beforeunload) 타이머를 취소하고 세션을 버린다.
+       다시 visible이 되면 0부터 새로 20분을 센다(15분+5분=20분 같은 누적 없음). */
+  var REST_MS = 20 * 60 * 1000;
+  var restStart = 0;      // 메모리에만 존재
+  var restTimer = null;   // setTimeout 핸들
+  var restOverlay = null; // 표시 중인 팝업 엘리먼트
+
+  function clearRestTimer() {
+    if (restTimer) { clearTimeout(restTimer); restTimer = null; }
+  }
+  function scheduleRestTimer() {
+    clearRestTimer();
+    if (document.hidden || restOverlay) return;
+    if (!restStart) return;
+    var left = REST_MS - (Date.now() - restStart);
+    if (left <= 0) { showRestPopup(); return; }
+    restTimer = setTimeout(function () {
+      restTimer = null;
+      if (document.hidden) return;        // 화면이 꺼진 동안에는 띄우지 않음(visible 시 새로 시작)
+      scheduleRestTimer();                // 남은 시간을 다시 확인(조금 일찍 깨어난 경우 대비)
+    }, left);
+  }
+  function startRestSession() {
+    restStart = Date.now();               // 0부터 새로 카운트
+    scheduleRestTimer();
+  }
+  function endRestSession() {
+    clearRestTimer();
+    restStart = 0;
+    closeRestPopup();
+  }
+  function closeRestPopup() {
+    if (restOverlay && restOverlay.parentNode) restOverlay.parentNode.removeChild(restOverlay);
+    restOverlay = null;
+    document.body.classList.remove('bp-rest-open');
+  }
+  function showRestPopup() {
+    clearRestTimer();
+    if (restOverlay || document.hidden) return;
+    restOverlay = document.createElement('div');
+    restOverlay.className = 'bp-rest-overlay';
+    restOverlay.setAttribute('data-bp-rest', '1');
+    restOverlay.innerHTML = '<div class="bp-rest-modal pop" role="dialog" aria-modal="true" aria-labelledby="bpRestTitle">' +
+      '<div class="bp-rest-pill">⏰ 20분 놀이 끝</div>' +
+      '<div class="bp-rest-emoji" aria-hidden="true">😌</div>' +
+      '<h2 id="bpRestTitle">우리 쉬었다 하자</h2>' +
+      '<p>20분 동안 신나게 놀았어요!<br>눈을 잠깐 쉬게 하고, 다시 놀자 😊</p>' +
+      '<div class="btn-row"><button type="button" class="btn warm" data-bp-rest-ok="1">확인</button></div>' +
+      '</div>';
+    document.body.appendChild(restOverlay);
+    document.body.classList.add('bp-rest-open');
+    var okBtn = restOverlay.querySelector('[data-bp-rest-ok]');
+    okBtn.addEventListener('click', function () {
+      closeRestPopup();
+      startRestSession();                 // 확인을 누르면 다음 20분 카운트를 새로 시작
+    });
+    try { okBtn.focus({ preventScroll: true }); } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { endRestSession(); }   // 화면 꺼짐·다른 앱 전환: 세션 시간 버림
+    else { startRestSession(); }                 // 포그라운드 복귀: 0부터 20분 새로
+  });
+  window.addEventListener('pagehide', endRestSession);
+  window.addEventListener('beforeunload', endRestSession);
+  window.addEventListener('pageshow', function (ev) {
+    if (ev.persisted && !document.hidden) startRestSession();   // bfcache 복원
+  });
+
   /* ---------- PWA service worker ---------- */
   var swReady = false;
   function applyOfflineChip() {
@@ -125,7 +198,7 @@
       tries++;
       if (swReady) { clearInterval(iv); return; }
       if (!window.caches || !caches.open) { if (tries > 40) clearInterval(iv); return; }
-      caches.open('bp-cache-v6').then(function (c) { return c.keys(); }).then(function (keys) {
+      caches.open('bp-cache-v7').then(function (c) { return c.keys(); }).then(function (keys) {
         var hasCore = keys.some(function (r) { return /poke-sprites\.js$/.test(r.url); }) && keys.some(function (r) { return /sw\.js$|index\.html\/?$/.test(r.url); });
         if (keys.length >= 35 && hasCore) { markReady(); clearInterval(iv); }
       }).catch(function () { }).then(function () { if (!navigator.serviceWorker.controller && tries > 20) { /* wait */ } });
@@ -411,7 +484,7 @@
         api._deadline = Date.now() + limit * 1000;
         setTimerDisplay(limit, false);
         api._timerIv = setInterval(function () {
-          if (document.hidden) { api._deadline += 250; return; }
+          if (document.hidden || restOverlay) { api._deadline += 250; return; }
           var left = (api._deadline - Date.now()) / 1000;
           setTimerDisplay(left, true);
           if (left <= 0) {
@@ -488,7 +561,7 @@
         api._thinkDeadline = Date.now() + api.think * 1000;
         setThinkDisplay(api.think);
         api._thinkTimeout = setInterval(function () {
-          if (document.hidden) { api._thinkDeadline += 250; return; }
+          if (document.hidden || restOverlay) { api._thinkDeadline += 250; return; }
           var left = Math.ceil((api._thinkDeadline - Date.now()) / 1000);
           setThinkDisplay(left);
           if (left <= 0) {
@@ -559,6 +632,7 @@
     window.addEventListener('hashchange', onRoute);
     initSW();
     onRoute();
+    startRestSession();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
@@ -574,6 +648,7 @@
     fmtToday: fmtToday, refreshTodayChip: refreshTodayChip, saveToday: saveToday,
     goHome: function () { location.hash = '#/'; },
     resetAll: resetAll,
+    rest: function () { return { ms: REST_MS, open: !!restOverlay, start: restStart, left: restStart ? Math.max(0, REST_MS - (Date.now() - restStart)) : null }; },
     _debugOpen: function (id) { location.hash = '#/' + id; }
   };
 })();

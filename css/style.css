@@ -2029,3 +2029,52 @@ body.word-page::before{
   .ws-n12 .ws-word small{font-size:10.5px;}
 }
 .bar-title .t-emj .ic-svg{width:28px; height:28px; display:inline-block; vertical-align:middle;}
+
+/* ---------- v1.6 세션 휴식 팝업 (20분마다 · 홈 + 16종 게임 모든 화면 위) ---------- */
+.bp-rest-overlay{
+  position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center;
+  padding:24px; background:rgba(15,25,60,.5);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+  animation:bp-rest-fade .22s ease;
+}
+@keyframes bp-rest-fade{from{opacity:0} to{opacity:1}}
+.bp-rest-modal{
+  position:relative; width:min(470px, 88vw); padding:24px 34px 26px; text-align:center;
+  background:linear-gradient(180deg,#ffffff 0%,#f2f8ff 100%);
+  border-radius:32px; border:4px solid #fff;
+  box-shadow:0 24px 60px rgba(10,20,60,.38), inset 0 0 0 2px rgba(150,195,255,.45);
+  animation:bp-pop .3s ease;
+}
+.bp-rest-pill{
+  display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 14px;
+  border-radius:99px; background:#e2f8ec; color:#13784a; border:1.5px solid #b4ebcd;
+  font-size:13.5px; font-weight:800; white-space:nowrap;
+}
+.bp-rest-emoji{
+  width:88px; height:88px; margin:12px auto 2px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:46px; line-height:1;
+  background:radial-gradient(circle at 32% 28%, #eaf5ff, #b9dcff 58%, #8fc4ff);
+  box-shadow:0 4px 0 #6ba3e8, 0 10px 20px rgba(100,160,240,.35);
+}
+.bp-rest-modal h2{
+  font-family:'Jua','Noto Color Emoji',sans-serif; font-weight:400; font-size:38px; line-height:1.15;
+  color:#1f2a4d; letter-spacing:-.3px; margin-top:12px; white-space:nowrap;
+}
+.bp-rest-modal p{font-size:15.5px; font-weight:800; color:#6f7c9c; line-height:1.5; margin-top:8px;}
+.bp-rest-modal .btn-row{justify-content:center; margin-top:18px; gap:10px;}
+.bp-rest-modal .btn{
+  flex:0 1 176px; min-width:150px; height:50px; border-radius:16px; font-size:20px; color:#fff;
+  background:linear-gradient(180deg,#ffa24d 0%,#ff823b 100%);
+  box-shadow:0 4px 0 #d4652c, 0 8px 16px rgba(255,130,60,.28);
+}
+.bp-rest-modal .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #d4652c;}
+.bp-rest-modal .btn:focus{outline:none;}
+.bp-rest-modal .btn:focus-visible{box-shadow:0 0 0 4px rgba(255,150,80,.45), 0 4px 0 #d4652c;}
+body.bp-rest-open{overflow:hidden;}
+@media (max-width:1100px){
+  .bp-rest-modal{width:min(430px, 88vw); padding:20px 28px 22px;}
+  .bp-rest-emoji{width:78px; height:78px; font-size:40px;}
+  .bp-rest-modal h2{font-size:34px;}
+  .bp-rest-modal p{font-size:14.5px;}
+  .bp-rest-modal .btn{height:46px; font-size:18.5px;}
+}

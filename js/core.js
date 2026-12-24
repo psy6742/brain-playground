@@ -198,7 +198,7 @@
       tries++;
       if (swReady) { clearInterval(iv); return; }
       if (!window.caches || !caches.open) { if (tries > 40) clearInterval(iv); return; }
-      caches.open('bp-cache-v7').then(function (c) { return c.keys(); }).then(function (keys) {
+      caches.open('bp-cache-v8').then(function (c) { return c.keys(); }).then(function (keys) {
         var hasCore = keys.some(function (r) { return /poke-sprites\.js$/.test(r.url); }) && keys.some(function (r) { return /sw\.js$|index\.html\/?$/.test(r.url); });
         if (keys.length >= 35 && hasCore) { markReady(); clearInterval(iv); }
       }).catch(function () { }).then(function () { if (!navigator.serviceWorker.controller && tries > 20) { /* wait */ } });

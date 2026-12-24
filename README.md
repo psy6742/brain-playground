@@ -41,7 +41,7 @@
 ```
 index.html              홈(16칸 카드 · 4열×4줄) + 앱 셸(해시 라우팅: #/maze, #/sudoku …)
 manifest.webmanifest    PWA 매니페스트
-sw.js                   Service Worker — bp-cache-v7, pre-cache 35개 파일, cache-first + 내비게이션 폴백
+sw.js                   Service Worker — bp-cache-v8, pre-cache 35개 파일, cache-first + 내비게이션 폴백
 css/style.css           화면 스타일 전체
 js/core.js              라우터 · localStorage 상태 · 오늘 놀이 시간 · 20분 세션 휴식 팝업 · 게임 공통 API · 전체 기록 초기화 · PWA 상태
 js/game-*.js            게임 16종 (각각 BP.register(id, …)로 등록)
@@ -91,6 +91,7 @@ python3 tools/test_v16.py [URL] [SHOT_DIR]        # v1.6 전수 검증(20분 휴
 ```
 
 ## 두뇌 팡팡 놀이터 v1.6
+- 2026-12-24: **홈 화면 아이콘 교체** — 단순화 `A안 · 초록 바탕 노란 전구`(프레시 그린 `#2EC178 → #0F8D51`)로 `icons/*`·`favicon.ico` 교체, manifest·`meta theme-color`를 `#0F8D51`·`#2EC178`로 변경 · Service Worker `bp-cache-v8`
 - 2026-12-23: **20분마다 "우리 쉬었다 하자" 세션 휴식 팝업** — `오늘 놀이 시간`(하루 누적)과는 완전히 별개의 세션 타이머. 앱을 켜고(또는 화면을 껐다 포그라운드로 돌아오고) 20분(1,200,000ms)이 지나면 홈·16종 게임 모든 화면 위에 팝업이 뜹니다
 - 팝업에는 **`확인` 버튼 하나뿐**(강제 종료 없음) — 누르면 직전에 플레이하던 화면·상태(스도쿠 입력·오목 판 등) 그대로 돌아가고 다음 20분 카운트가 새로 시작됩니다
 - **세션 시간 누적 금지** — `visibilitychange`→`hidden`·`pagehide`·`beforeunload`·새로 켜기에서 타이머를 취소하고 세션을 버립니다(15분+5분=20분 X). 다시 `visible`이 되면 0부터 새로 20분을 세며, 세션 시작 시각은 메모리에만 두고 저장소에 저장하지 않습니다. 팝업이 떠 있는 동안 화면이 꺼졌다 돌아와도 팝업을 닫고 새 20분을 시작합니다
